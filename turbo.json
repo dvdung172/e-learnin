@@ -1,9 +1,21 @@
 {
   "tasks": {
-    "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
-    "dev": { "cache": false, "persistent": true },
-    "test": { "dependsOn": ["^build"], "outputs": [] },
-    "type-check": { "dependsOn": ["^build"], "outputs": [] }
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "type-check": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    }
   },
-  "globalDependencies": ["tsconfig.base.json"]
+  "globalDependencies": ["tsconfig.base.json", "scripts/build-typescript.mjs"]
 }

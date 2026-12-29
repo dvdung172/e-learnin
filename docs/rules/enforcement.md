@@ -36,7 +36,7 @@
 |---|---|---|
 | T1 · Project Initialization | pnpm, strict TS, Oxc Transformer, Oxlint, Oxfmt, dependency-cruiser, Husky, lint-staged, commitlint, kiểm comment và bí mật | Fixture hợp lệ qua kiểm tra. Fixture tạm sai import, type, comment, secret giả và commit sai định dạng bị chặn. Không tạo commit thật để thử hook |
 | T2 · Local Infrastructure | Compose, cấu hình local và volume riêng | Xác minh cấu hình, port, tài khoản, mạng, health và bảo toàn dữ liệu qua lần khởi động lại |
-| T3 · Database | Migration, constraint, rollback và test nhiều connection | So schema với Phase 5, kiểm migration sạch, khóa tranh chấp, test biệt lập và SQL không comment |
+| T3 · Database | Migration, constraint, rollback và test nhiều connection. Xem [runbook PostgreSQL](../runbooks/local-database.md). | So schema với Phase 5, kiểm migration sạch, khóa tranh chấp, test biệt lập và SQL không comment |
 | T4 · API | Validation, hợp đồng lỗi, health, log và trace | Thử cấu hình thiếu, input sai, readiness và loại bỏ bí mật khỏi phản hồi |
 | T5 · Identity | Phiên, quyền và đăng xuất | Kiểm chủ thể hợp lệ, tài khoản bị khóa, phiên cũ và hành động sai quyền |
 | T6 · Web | Kiểm tra component, form, UI, cookie và player | Đo hành vi khi mất mạng, hết phiên, đổi trang, bàn phím và cleanup |

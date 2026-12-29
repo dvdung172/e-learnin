@@ -2,8 +2,8 @@ import { globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { transformSync } from 'oxc-transform';
 
-const sourceRoot = join(import.meta.dirname, 'src');
-const outputRoot = join(import.meta.dirname, 'dist');
+const sourceRoot = join(process.cwd(), 'src');
+const outputRoot = join(process.cwd(), 'dist');
 const files = globSync('**/*.ts', { cwd: sourceRoot, exclude: ['**/*.d.ts'] }).sort();
 
 for (const file of files) {

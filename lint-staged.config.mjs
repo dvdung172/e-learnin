@@ -1,7 +1,9 @@
 const checkComments = 'node packages/quality/src/check-comments.ts';
 
+const checkFormat = 'oxfmt --check --no-error-on-unmatched-pattern';
+
 export default {
-  '*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}': [checkComments, 'oxlint', 'oxfmt --check'],
-  '*.{json,md}': 'oxfmt --check',
-  '*.{yaml,yml}': [checkComments, 'oxfmt --check'],
+  '*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}': [checkComments, 'oxlint', checkFormat],
+  '*.{json,md}': checkFormat,
+  '*.{yaml,yml}': [checkComments, checkFormat],
 };

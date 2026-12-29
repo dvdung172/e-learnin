@@ -24,7 +24,12 @@
     "infra:up": "docker compose up -d --wait --wait-timeout 240",
     "infra:down": "docker compose down",
     "infra:logs": "docker compose logs --tail 100",
-    "infra:status": "docker compose ps --all"
+    "infra:status": "docker compose ps --all",
+    "db:migrate": "node --env-file-if-exists=.env packages/persistence/src/cli.ts migrate",
+    "db:status": "node --env-file-if-exists=.env packages/persistence/src/cli.ts status",
+    "db:seed": "node --env-file-if-exists=.env packages/persistence/src/cli.ts seed",
+    "db:generate": "node --env-file-if-exists=.env packages/persistence/src/generate-schema.mjs",
+    "db:test": "pnpm --filter @elearn/persistence test:db"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
@@ -37,6 +42,7 @@
     "typescript": "6.0.3",
     "oxlint": "1.99.0",
     "oxfmt": "0.84.0",
-    "oxlint-tsgolint": "7.1.2000"
+    "oxlint-tsgolint": "7.1.2000",
+    "oxc-transform": "0.164.0"
   }
 }

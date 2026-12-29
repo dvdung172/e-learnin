@@ -23,6 +23,10 @@ Sau khi cài, Husky đặt đường dẫn hook thành `.husky/_`. pnpm lưu cac
 
 Sau khi điền mật khẩu local vào `.env`, chạy `pnpm infra:up`. Lệnh chờ PostgreSQL, RabbitMQ và Keycloak sẵn sàng. Dùng `pnpm infra:status` để xem health, `pnpm infra:logs` để xem log và `pnpm infra:down` để dừng, giữ lại dữ liệu. Xem [runbook local](docs/runbooks/local-infrastructure.md) để cấu hình lần đầu và xử lý lỗi.
 
+## Database local
+
+Sau khi PostgreSQL healthy, chạy `pnpm db:migrate` rồi `pnpm db:status`. Dùng `pnpm db:seed` để thêm danh mục mẫu, `pnpm db:generate` để cập nhật kiểu Kysely và `pnpm db:test` để chạy test trên PostgreSQL tạm. Xem [quy trình migration và kiểm thử](docs/runbooks/local-database.md).
+
 ## Kiểm tra thay đổi
 
 | Lệnh                | Phạm vi                                                                    |

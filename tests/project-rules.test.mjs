@@ -14,7 +14,7 @@ function fixture(t, name, source) {
   return { cwd, file };
 }
 
-test('rejects line, block, JSX and suppression comments', (t) => {
+await test('rejects line, block, JSX and suppression comments', (t) => {
   for (const [name, source] of [
     ['sample.ts', '// note'],
     ['sample.js', '/** header */'],
@@ -29,7 +29,7 @@ test('rejects line, block, JSX and suppression comments', (t) => {
   }
 });
 
-test('accepts URL, string, regex and shebang syntax', (t) => {
+await test('accepts URL, string, regex and shebang syntax', (t) => {
   const source = [
     '#!/usr/bin/env node',
     "export const values = ['https://example.org', '/* value */', /\\/\\//];",
@@ -39,7 +39,7 @@ test('accepts URL, string, regex and shebang syntax', (t) => {
   assert.equal(result.status, 0, result.stderr);
 });
 
-test('enforces typed lint on TypeScript sources', (t) => {
+await test('enforces typed lint on TypeScript sources', (t) => {
   const { cwd, file } = fixture(
     t,
     'sample.ts',
@@ -56,7 +56,7 @@ test('enforces typed lint on TypeScript sources', (t) => {
   assert.match(diagnostics, /no-floating-promises/);
 });
 
-test('rejects imports across applications and from media into persistence', (t) => {
+await test('rejects imports across applications and from media into persistence', (t) => {
   const cwd = mkdtempSync(join(tmpdir(), 'elearn-imports-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   for (const dir of ['apps/api', 'apps/media-job', 'packages/persistence']) {
