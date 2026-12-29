@@ -1,0 +1,10 @@
+{
+  "dead-letter-exchange": "video.dead",
+  "dead-letter-routing-key": "dispatch",
+  "dead-letter-strategy": "at-least-once",
+  "overflow": "reject-publish",
+  "delivery-limit": 5,
+  "delayed-retry-type": "failed",
+  "delayed-retry-min": 1000,
+  "delayed-retry-max": 10000
+}

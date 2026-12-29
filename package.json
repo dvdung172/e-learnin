@@ -34,7 +34,10 @@
     "auth:realm": "node --env-file-if-exists=.env scripts/provision-keycloak.mjs",
     "auth:test": "pnpm build && node --env-file=.env --test apps/api/test/keycloak.integration.mjs",
     "web:test:auth": "pnpm build && node --env-file=.env --test apps/web/test/keycloak.integration.mjs",
-    "web:test": "pnpm --filter @elearn/web test:browser"
+    "web:test": "pnpm --filter @elearn/web test:browser",
+    "events:setup": "turbo run build --filter=@elearn/messaging && node --env-file=.env scripts/rabbitmq-setup.mjs",
+    "events:relay": "turbo run build --filter=@elearn/background && pnpm --filter @elearn/background start",
+    "events:test": "turbo run build --filter=@elearn/background --filter=@elearn/media-job && node --test tests/integration/events.integration.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",

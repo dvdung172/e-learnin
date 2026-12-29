@@ -283,6 +283,56 @@ importers:
         specifier: 6.0.3
         version: 6.0.3
 
+  apps/background:
+    dependencies:
+      '@elearn/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@elearn/messaging':
+        specifier: workspace:*
+        version: link:../../packages/messaging
+      '@elearn/persistence':
+        specifier: workspace:*
+        version: link:../../packages/persistence
+      kysely:
+        specifier: 0.29.10
+        version: 0.29.10
+      pino:
+        specifier: 10.4.0
+        version: 10.4.0
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+
+  apps/media-job:
+    dependencies:
+      '@elearn/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@elearn/messaging':
+        specifier: workspace:*
+        version: link:../../packages/messaging
+      amqplib:
+        specifier: 2.4.5
+        version: 2.4.5
+      pino:
+        specifier: 10.4.0
+        version: 10.4.0
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+
   apps/web:
     dependencies:
       '@fontsource/be-vietnam-pro':
@@ -358,6 +408,41 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/contracts:
+    dependencies:
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+
+  packages/messaging:
+    dependencies:
+      '@elearn/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      amqplib:
+        specifier: 2.4.5
+        version: 2.4.5
+      pino:
+        specifier: 10.4.0
+        version: 10.4.0
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
 
   packages/persistence:
     dependencies:
@@ -1875,6 +1960,10 @@ packages:
 
   ajv@8.21.0:
     resolution: {integrity: sha512-Eyl0v5TPG03C86vR1zCZ0FWzVkgnLBKhjRcw9UgatB4nKgQtjdyJkfz2ZZtELcr8Mi/8hYgaHs8dDN5vRkwgTA==}
+
+  amqplib@2.4.5:
+    resolution: {integrity: sha512-AlwqUug9rpP4BG2lHETDUVS6J5VDyUPUeRWkJA7NVuKu7QGKFYFs3/U0ztYoSq2RYn3sq45M7z1/9vxGg8HXPA==}
+    engines: {node: '>=18'}
 
   ansi-regex@6.6.0:
     resolution: {integrity: sha512-XZ5apbzreCbXSKwPjJstu8R0zOi247w3XYwWxtwBXgpZrCyc1Ka7p9/xY0A9/diMewmHbEKz+FIraWaEWjlN5g==}
@@ -4004,6 +4093,8 @@ snapshots:
       fast-uri: 3.1.9
       json-schema-traverse: 1.0.0
       require-from-string: 2.0.2
+
+  amqplib@2.4.5: {}
 
   ansi-regex@6.6.0: {}
 

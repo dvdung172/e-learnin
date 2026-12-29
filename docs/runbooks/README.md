@@ -20,3 +20,5 @@ Khi triển khai một dịch vụ cần người trực xử lý lỗi, lập r
 [Đăng nhập và đăng xuất qua Keycloak](local-authentication.md).
 
 [Chạy và kiểm thử web cục bộ](local-web.md).
+
+[RabbitMQ, outbox và xử lý lỗi giao lệnh](local-events.md).

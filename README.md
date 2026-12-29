@@ -54,3 +54,7 @@ CODE-008 cấm comment trong code. `pnpm check:comments` dùng Oxc Parser cho JS
 ## Web
 
 `@elearn/web` dùng React, Vite, Tailwind CSS và cấu hình shadcn/ui. Sau khi chuẩn bị [Keycloak local](docs/runbooks/local-authentication.md), chạy `pnpm dev` và mở [web local](http://127.0.0.1:5173). Xem [hướng dẫn web](docs/runbooks/local-web.md) để kiểm tra đăng nhập, vai trò và các màn hình video.
+
+## RabbitMQ và outbox
+
+Sau khi cấu hình [hạ tầng local](docs/runbooks/local-infrastructure.md), chạy `pnpm infra:up`, `pnpm db:migrate`, `pnpm events:setup` rồi `pnpm events:relay`. Để kiểm chứng bàn giao lệnh trên RabbitMQ và PostgreSQL tạm, dùng `pnpm events:test`. Xem [runbook sự kiện](docs/runbooks/local-events.md) về phạm vi, giới hạn thử lại và cách xử lý lỗi.
