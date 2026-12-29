@@ -50,7 +50,7 @@ export async function startBroker(t) {
   }
   applyPolicy(container);
   await setup(broker);
-  return { broker, consumer, log };
+  return { broker, consumer, log, env };
 }
 
 export async function take(channel, name) {

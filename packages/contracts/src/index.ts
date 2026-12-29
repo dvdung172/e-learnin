@@ -58,3 +58,4 @@ export const decision = z.discriminatedUnion('decision', [
 export type Decision = z.infer<typeof decision>;
 export type Command = z.infer<typeof transcode>;
 export type Dispatch = Command | z.infer<typeof processingFailure>;
+export * from './media.ts';

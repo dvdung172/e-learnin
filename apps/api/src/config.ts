@@ -1,3 +1,5 @@
+import { createPrivateKey } from 'node:crypto';
+import { storageConfig } from '@elearn/video';
 import { z } from 'zod';
 import { readAuthSettings } from './identity/auth/settings.ts';
 import type { AuthSettings } from './identity/auth/settings.ts';
@@ -24,7 +26,19 @@ const schema = z.object({
   }),
 });
 
-export type ApiConfig = z.infer<typeof schema> & { auth: AuthSettings | null };
+function videoSettings(env: NodeJS.ProcessEnv) {
+  if (!env['VIDEO_ENABLED'] || env['VIDEO_ENABLED'] === 'false') return null;
+  if (env['VIDEO_ENABLED'] !== 'true' || env['AUTH_ENABLED'] !== 'true')
+    throw new Error('Invalid video settings');
+  const signer = createPrivateKey(Buffer.from(env['MEDIA_PRIVATE_KEY_BASE64'] ?? '', 'base64'));
+  if (signer.asymmetricKeyDetails?.namedCurve !== 'prime256v1')
+    throw new Error('Invalid playback signing key');
+  return { signer, storage: storageConfig(env) };
+}
+export type ApiConfig = z.infer<typeof schema> & {
+  video: ReturnType<typeof videoSettings>;
+  auth: AuthSettings | null;
+};
 
 export const apiConfigToken = Symbol('api-config');
 
@@ -52,7 +66,12 @@ export function readApiConfig(env: NodeJS.ProcessEnv): ApiConfig {
     logLevel: env['API_LOG_LEVEL'] ?? 'info',
     database: readDatabaseEnv(env),
   });
-  if (result.success) return { ...result.data, auth: readAuthSettings(env, result.data.origins) };
+  if (result.success)
+    return {
+      ...result.data,
+      video: videoSettings(env),
+      auth: readAuthSettings(env, result.data.origins),
+    };
   const fields = result.error.issues.map(({ path }) => path.join('.')).join(', ');
   throw new Error('Invalid API configuration: ' + fields);
 }

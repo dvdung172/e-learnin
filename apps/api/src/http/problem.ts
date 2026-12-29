@@ -3,6 +3,16 @@ import type { ArgumentsHost, ExceptionFilter } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
 const problems = {
+  PRECONDITION_REQUIRED: [428, 'Video request failed', 'Precondition required.'],
+  NOT_READY: [409, 'Video request failed', 'Not ready.'],
+  VIDEO_EXISTS: [409, 'Video request failed', 'Video exists.'],
+  IDEMPOTENCY_CONFLICT: [409, 'Video request failed', 'Idempotency conflict.'],
+  STALE_VERSION: [412, 'Video request failed', 'Stale version.'],
+  UPLOAD_EXPIRED: [410, 'Video request failed', 'Upload expired.'],
+  MISSING_PARTS: [409, 'Video request failed', 'Missing parts.'],
+  INVALID_PART: [422, 'Video request failed', 'Invalid part.'],
+  FILE_CHANGED: [409, 'Video request failed', 'File changed.'],
+  VIDEO_NOT_FOUND: [404, 'Video request failed', 'Video not found.'],
   BAD_RETURN: [400, 'Bad Request', 'The return path is not allowed.'],
   INVALID_STATE: [
     400,

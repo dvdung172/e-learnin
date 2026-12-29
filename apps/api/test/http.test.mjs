@@ -115,7 +115,12 @@ await test('publishes Swagger UI and OpenAPI for implemented operations', async 
     '/api/v1/auth/callback',
     '/api/v1/auth/login',
     '/api/v1/auth/logout',
+    '/api/v1/lessons/{id}/playback',
     '/api/v1/me',
+    '/api/v1/videos/upload-session',
+    '/api/v1/videos/{id}/complete',
+    '/api/v1/videos/{id}/parts/sign',
+    '/api/v1/videos/{id}/status',
     '/health/live',
     '/health/ready',
   ]);

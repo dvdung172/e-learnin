@@ -18,8 +18,9 @@ function issuerUrl(env: Record<string, string>): string {
   return issuer?.href ?? '';
 }
 
-function storageOrigin(env: Record<string, string>): string {
+function storageOrigin(env: Record<string, string>, mode: string): string {
   const uploadOrigin = env['WEB_UPLOAD_ORIGIN'] || '';
+  if (mode === 'test' && /^http:\/\/127[.]0[.]0[.]1:\d+$/.test(uploadOrigin)) return uploadOrigin;
   if (
     uploadOrigin &&
     (new URL(uploadOrigin).origin !== uploadOrigin || !uploadOrigin.startsWith('https://'))
@@ -59,7 +60,7 @@ export default defineConfig(({ mode }) => {
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     define: {
       'import.meta.env.AUTH_ISSUER': JSON.stringify(issuerUrl(env)),
-      'import.meta.env.WEB_UPLOAD_ORIGIN': JSON.stringify(storageOrigin(env)),
+      'import.meta.env.WEB_UPLOAD_ORIGIN': JSON.stringify(storageOrigin(env, mode)),
     },
     server,
     preview: server,

@@ -22,3 +22,5 @@ Khi triển khai một dịch vụ cần người trực xử lý lỗi, lập r
 [Chạy và kiểm thử web cục bộ](local-web.md).
 
 [RabbitMQ, outbox và xử lý lỗi giao lệnh](local-events.md).
+
+[Task 8 · Tải MP4, tạo HLS và kiểm tra quyền phát](local-video.md).

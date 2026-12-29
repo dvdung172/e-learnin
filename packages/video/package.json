@@ -1,0 +1,28 @@
+{
+  "name": "@elearn/video",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc --noEmit && node ../../scripts/build-typescript.mjs",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@elearn/contracts": "workspace:*",
+    "@elearn/persistence": "workspace:*",
+    "kysely": "0.29.10",
+    "@aws-sdk/client-s3": "3.1190.0",
+    "@aws-sdk/s3-request-presigner": "3.1190.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "6.0.3"
+  }
+}

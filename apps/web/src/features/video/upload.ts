@@ -111,7 +111,14 @@ export async function upload(
   signal: AbortSignal,
   progress: (sent: number) => void,
 ): Promise<string> {
-  const origin = z.url({ protocol: /^https$/ }).safeParse(import.meta.env['WEB_UPLOAD_ORIGIN']);
+  const origin = z
+    .url()
+    .refine(
+      (value) =>
+        value.startsWith('https://') ||
+        (import.meta.env.MODE === 'test' && /^http:\/\/127[.]0[.]0[.]1:\d+$/.test(value)),
+    )
+    .safeParse(import.meta.env['WEB_UPLOAD_ORIGIN']);
   if (!origin.success || origin.data === location.origin)
     throw new UserError('Chưa cấu hình kho lưu trữ R2 riêng cho môi trường này.');
   const { file, lessonId, versionId, version } = input;

@@ -1,3 +1,4 @@
+import { notifications } from './notifications.ts';
 import { setTimeout as wait } from 'node:timers/promises';
 import { createDatabase } from '@elearn/persistence';
 import { Broker, eventLogger, publish } from '@elearn/messaging';
@@ -25,9 +26,21 @@ const database = createDatabase(
   () => log.error({ event: 'database.error' }),
 );
 
+const queue = notifications(process.env, database);
 let stopping = false;
 function stop(): void {
   stopping = true;
+}
+const polling = poll();
+async function poll(): Promise<void> {
+  while (queue && !stopping) {
+    try {
+      await queue.pull();
+    } catch {
+      log.warn({ event: 'source.pull_failed' });
+    }
+    await wait(1500);
+  }
 }
 process.once('SIGTERM', stop);
 process.once('SIGINT', stop);
@@ -36,6 +49,8 @@ try {
     await tick();
   }
 } finally {
+  await polling;
+  queue?.close();
   await broker.close();
   await database.destroy();
 }

@@ -58,3 +58,7 @@ CODE-008 cấm comment trong code. `pnpm check:comments` dùng Oxc Parser cho JS
 ## RabbitMQ và outbox
 
 Sau khi cấu hình [hạ tầng local](docs/runbooks/local-infrastructure.md), chạy `pnpm infra:up`, `pnpm db:migrate`, `pnpm events:setup` rồi `pnpm events:relay`. Để kiểm chứng bàn giao lệnh trên RabbitMQ và PostgreSQL tạm, dùng `pnpm events:test`. Xem [runbook sự kiện](docs/runbooks/local-events.md) về phạm vi, giới hạn thử lại và cách xử lý lỗi.
+
+## Video riêng tư
+
+Chạy `pnpm video:test` để thử tải MP4, xử lý qua RabbitMQ và phát HLS trong Chrome. Xem [điều kiện và giới hạn PoC](docs/runbooks/local-video.md) trước khi chạy.

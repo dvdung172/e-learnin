@@ -6,7 +6,7 @@ import type { Outcome } from '@elearn/messaging';
 import type { Kysely } from 'kysely';
 import { sql } from 'kysely';
 import type { Logger } from 'pino';
-import { queueVideo } from './claim.ts';
+import { queueVideo } from '@elearn/video';
 
 const work = transcode.shape.commandType.value;
 const failure = processingFailure.shape.eventType.value;

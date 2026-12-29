@@ -37,6 +37,7 @@
     "web:test": "pnpm --filter @elearn/web test:browser",
     "events:setup": "turbo run build --filter=@elearn/messaging && node --env-file=.env scripts/rabbitmq-setup.mjs",
     "events:relay": "turbo run build --filter=@elearn/background && pnpm --filter @elearn/background start",
+    "video:test": "pnpm build && node --test tests/video/video.integration.mjs",
     "events:test": "turbo run build --filter=@elearn/background --filter=@elearn/media-job && node --test tests/integration/events.integration.mjs"
   },
   "devDependencies": {

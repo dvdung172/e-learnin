@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { VideoController } from './video/video.controller.ts';
 import { Module, RequestMethod } from '@nestjs/common';
 import type { DynamicModule } from '@nestjs/common';
 import { APP_GUARD, NestFactory } from '@nestjs/core';
@@ -35,7 +36,13 @@ class ApiModule {
     return {
       module: ApiModule,
       imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: config.rateLimit }])],
-      controllers: [HealthController, ProfileController, AuthController, BackchannelController],
+      controllers: [
+        VideoController,
+        HealthController,
+        ProfileController,
+        AuthController,
+        BackchannelController,
+      ],
       providers: [
         { provide: apiConfigToken, useValue: config },
         { provide: apiLoggerToken, useValue: logger },

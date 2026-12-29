@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-async function course(db) {
+export async function course(db) {
   const { id: owner } = await db
     .insertInto('users')
     .values({

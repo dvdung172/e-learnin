@@ -20,7 +20,8 @@
     "@elearn/persistence": "workspace:*",
     "kysely": "0.29.10",
     "zod": "4.6.7",
-    "pino": "10.4.0"
+    "pino": "10.4.0",
+    "@elearn/video": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

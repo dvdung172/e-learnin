@@ -28,7 +28,9 @@
     "zod": "4.6.7",
     "@oxc-project/runtime": "0.164.0",
     "openid-client": "6.9.1",
-    "jose": "6.3.1"
+    "jose": "6.3.1",
+    "@elearn/video": "workspace:*",
+    "@elearn/contracts": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

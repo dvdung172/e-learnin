@@ -10,6 +10,7 @@
     }
   },
   "scripts": {
+    "start": "node dist/main.js",
     "build": "tsc --noEmit && node ../../scripts/build-typescript.mjs",
     "type-check": "tsc --noEmit"
   },
@@ -17,7 +18,8 @@
     "@elearn/contracts": "workspace:*",
     "@elearn/messaging": "workspace:*",
     "amqplib": "2.4.5",
-    "pino": "10.4.0"
+    "pino": "10.4.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
