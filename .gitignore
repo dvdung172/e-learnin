@@ -25,3 +25,5 @@ coverage/
 *.m3u8
 
 .serena/
+test-results/
+playwright-report/

@@ -50,3 +50,7 @@ CODE-008 cấm comment trong code. `pnpm check:comments` dùng Oxc Parser cho JS
 Đọc [quy tắc dự án](docs/rules/README.md), [hướng dẫn đóng góp](CONTRIBUTING.md), [quyết định về workspace](docs/adr/0001-pnpm-turborepo.md) và [lộ trình](docs/07-implementation-roadmap-testing.md).
 
 Để bật đăng nhập BFF qua Keycloak, làm theo [hướng dẫn xác thực local](docs/runbooks/local-authentication.md). Cấu hình mẫu giữ `AUTH_ENABLED=false` cho đến khi cấp bí mật và khởi tạo realm.
+
+## Web
+
+`@elearn/web` dùng React, Vite, Tailwind CSS và cấu hình shadcn/ui. Sau khi chuẩn bị [Keycloak local](docs/runbooks/local-authentication.md), chạy `pnpm dev` và mở [web local](http://127.0.0.1:5173). Xem [hướng dẫn web](docs/runbooks/local-web.md) để kiểm tra đăng nhập, vai trò và các màn hình video.

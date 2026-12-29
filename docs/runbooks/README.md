@@ -18,3 +18,5 @@ Khi triển khai một dịch vụ cần người trực xử lý lỗi, lập r
 [Khởi động và kiểm tra API cục bộ](local-api.md).
 
 [Đăng nhập và đăng xuất qua Keycloak](local-authentication.md).
+
+[Chạy và kiểm thử web cục bộ](local-web.md).

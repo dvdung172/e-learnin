@@ -1,7 +1,12 @@
 {
-  "env": { "node": true, "es2026": true },
+  "env": {
+    "node": true,
+    "es2026": true
+  },
   "plugins": ["typescript"],
-  "options": { "typeAware": true },
+  "options": {
+    "typeAware": true
+  },
   "ignorePatterns": [
     "**/dist/**",
     "**/build/**",
@@ -34,6 +39,17 @@
         "typescript/no-unsafe-member-access": "error",
         "typescript/no-unsafe-return": "error",
         "typescript/switch-exhaustiveness-check": "error"
+      }
+    },
+    {
+      "files": ["apps/web/**/*.tsx", "apps/web/src/**/*.ts"],
+      "plugins": ["typescript", "react"],
+      "env": {
+        "browser": true
+      },
+      "rules": {
+        "react/rules-of-hooks": "error",
+        "react/exhaustive-deps": "error"
       }
     }
   ]

@@ -39,7 +39,7 @@
 | T3 · Database | Migration, constraint, rollback và test nhiều connection. Xem [runbook PostgreSQL](../runbooks/local-database.md). | So schema với Phase 5, kiểm migration sạch, khóa tranh chấp, test biệt lập và SQL không comment |
 | T4 · API | Validation, hợp đồng lỗi, health, log và correlation ID. Xem [runbook API](../runbooks/local-api.md). | Thử cấu hình thiếu, input sai, readiness và loại bỏ bí mật khỏi phản hồi |
 | T5 · Identity | [Phiên BFF và Keycloak](../runbooks/local-authentication.md), CSRF, RBAC và đăng xuất | Kiểm chủ thể, tài khoản bị khóa, phiên cũ, sai quyền và thu hồi SSO qua `pnpm check`, `pnpm api:test:db`, `pnpm auth:test` |
-| T6 · Web | Kiểm tra component, form, UI, cookie và player | Đo hành vi khi mất mạng, hết phiên, đổi trang, bàn phím và cleanup |
+| T6 · Web | [Component, form, UI, cookie và player](../runbooks/local-web.md) | Kiểm tra mất mạng, hết phiên, quyền, bàn phím và cleanup qua `pnpm check`, `pnpm web:test`, `pnpm web:test:auth` |
 | T7 · Event | Kiểm tra broker, schema, outbox và quyết định ACK | Thử sự kiện lặp, sai tuyến, mất phản hồi, lỗi tạm, đối chiếu kết quả |
 | T8 · Video PoC | Xác nhận bước đầu đường tải tới HLS riêng tư | Trace một tệp đủ quyền, từ chối người ngoài. Ghi rõ phần chỉ mô phỏng và phần cần môi trường thật |
 | T9 · Container và K3s | Image, giới hạn, phân bố node, KEDA | Build, render, kiểm tra quyền và thử nhận Job trong môi trường đã duyệt |

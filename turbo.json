@@ -4,10 +4,16 @@
       "dependsOn": ["^build"],
       "outputs": ["dist/**"]
     },
+    "@elearn/web#build": {
+      "env": ["AUTH_ISSUER", "WEB_UPLOAD_ORIGIN"],
+      "cache": false,
+      "outputs": ["dist/**"]
+    },
     "dev": {
       "cache": false,
       "persistent": true,
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build"],
+      "passThroughEnv": ["API_PORT", "AUTH_ISSUER", "AUTH_WEB_ORIGIN", "WEB_UPLOAD_ORIGIN"]
     },
     "test": {
       "dependsOn": ["^build"],

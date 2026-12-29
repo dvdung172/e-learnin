@@ -1,0 +1,59 @@
+import { ArrowRight, ShieldCheck } from 'lucide-react';
+import type { ReactElement } from 'react';
+import { Button } from '../../shared/ui/Button.tsx';
+import { Failure } from '../../shared/ui/Feedback.tsx';
+import { useAction } from '../../shared/useAction.ts';
+import { login } from './session.ts';
+
+export function Brand(): ReactElement {
+  return (
+    <div className="flex items-center gap-2.5 text-xl font-bold tracking-tight">
+      <img src="/mark.svg" width="38" height="38" alt="" />
+      E-Learning
+    </div>
+  );
+}
+
+export function Login({ returnTo }: { returnTo: string }): ReactElement {
+  const signIn = useAction(login);
+  return (
+    <main className="login-shell">
+      <section className="flex flex-col px-7 py-7 md:p-12 lg:px-16">
+        <Brand />
+        <div className="mx-auto my-auto w-full max-w-100 py-12">
+          <h1 className="text-[clamp(2rem,3.1vw,3rem)] font-bold leading-tight tracking-[-0.045em]">
+            Chào mừng bạn!
+          </h1>
+          <p className="mt-4 leading-7 text-muted-foreground">
+            Đăng nhập để tiếp tục học tập và truy cập không gian của bạn.
+          </p>
+          <Button
+            disabled={signIn.isPending}
+            className="mt-9 min-h-14 w-full justify-between px-6 text-base"
+            onClick={() => signIn.mutate(returnTo)}
+          >
+            {signIn.isPending ? 'Đang chuyển hướng…' : 'Đăng nhập'}
+            <ArrowRight aria-hidden />
+          </Button>
+          {signIn.isError && <Failure error={signIn.error} />}
+          <p className="mt-5 flex items-center gap-2 text-[13px] text-muted-foreground">
+            <ShieldCheck aria-hidden size={18} />
+            Đăng nhập an toàn qua Keycloak
+          </p>
+        </div>
+        <small className="hidden text-muted-foreground md:block">
+          Nền tảng học trực tuyến E-Learning
+        </small>
+      </section>
+      <aside className="welcome-art">
+        <img alt="" src="/study.svg" width="660" height="570" />
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight lg:text-3xl">Học theo nhịp của bạn</h2>
+          <p className="mx-auto mt-3 max-w-86 text-[15px] leading-6 text-indigo-950/75">
+            Xem bài giảng, ôn lại kiến thức và tiếp tục từ nơi bạn đã dừng.
+          </p>
+        </div>
+      </aside>
+    </main>
+  );
+}

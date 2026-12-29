@@ -2,6 +2,9 @@
   "workspaces": {
     "apps/api": {
       "ignoreDependencies": ["@oxc-project/runtime"]
+    },
+    "apps/web": {
+      "entry": ["src/main.tsx", "src/features/video/digest.worker.ts"]
     }
   }
 }

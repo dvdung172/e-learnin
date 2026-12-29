@@ -32,7 +32,9 @@
     "db:test": "pnpm --filter @elearn/persistence test:db",
     "api:test:db": "turbo run test:db --filter=@elearn/api",
     "auth:realm": "node --env-file-if-exists=.env scripts/provision-keycloak.mjs",
-    "auth:test": "pnpm build && node --env-file=.env --test apps/api/test/keycloak.integration.mjs"
+    "auth:test": "pnpm build && node --env-file=.env --test apps/api/test/keycloak.integration.mjs",
+    "web:test:auth": "pnpm build && node --env-file=.env --test apps/web/test/keycloak.integration.mjs",
+    "web:test": "pnpm --filter @elearn/web test:browser"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
