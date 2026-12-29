@@ -30,3 +30,5 @@ Kysely dùng pool `pg` mặc định tối đa 8 kết nối, kết nối mới 
 - `pnpm check` đối chiếu migration đầu tiên với DDL Phase 5 và kiểm code. Chạy riêng `pnpm db:test` cho rollback DDL khi lỗi, khóa migration, kiểm tra SQL Phase 5, quyền, tranh chấp nhiều kết nối và sai lệch kiểu dữ liệu.
 - Khi migration lỗi, xem `db:status` và chẩn đoán trước khi thử lại. DDL lỗi được kiểm tra rollback trên PostgreSQL thật. Migration đã áp dụng được giữ nguyên, sửa tiếp bằng migration mới.
 - Với dữ liệu có giá trị, kiểm chứng backup và khả năng phục hồi trước thay đổi. Trước staging, cần tài khoản migration riêng, chính sách phân quyền cho từng tiến trình và diễn tập restore trên database tách biệt.
+
+Migration `0003_authentication` thêm hai bảng kỹ thuật `auth_login_flows` và `auth_session_credentials` cùng chỉ mục tìm phiên theo `oidc_sid`. Áp dụng trước khi chạy API mới, kể cả khi tắt đăng nhập. Xem [vòng đời phiên](local-authentication.md).

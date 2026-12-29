@@ -16,3 +16,5 @@ Khi triển khai một dịch vụ cần người trực xử lý lỗi, lập r
 [Migration và kiểm thử PostgreSQL cục bộ](local-database.md).
 
 [Khởi động và kiểm tra API cục bộ](local-api.md).
+
+[Đăng nhập và đăng xuất qua Keycloak](local-authentication.md).

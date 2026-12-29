@@ -21,7 +21,7 @@ API lắng nghe tại `http://127.0.0.1:3000` theo mặc định. Các biến `A
 | `GET /docs`              | Swagger UI khi bật `API_DOCS_ENABLED`                                                                                 |
 | `GET /docs/openapi.json` | Tài liệu OpenAPI JSON khi bật Swagger                                                                                 |
 
-`/me` đọc cookie `elearn_session`, nhận mã phiên 32 byte mã hóa base64url và tìm hash trong `app_sessions`. Task 5 sẽ bổ sung cấp phiên và cookie qua Keycloak. Test tích hợp cấp dữ liệu phiên tổng hợp trực tiếp trong PostgreSQL tạm.
+`/me` đọc cookie `elearn_session`, nhận mã phiên 32 byte mã hóa base64url và tìm hash trong `app_sessions`. Xem [xác thực qua Keycloak](local-authentication.md) để cấp phiên và cookie. Test tích hợp cấp dữ liệu phiên tổng hợp trực tiếp trong PostgreSQL tạm.
 
 ## Kiểm tra và vận hành
 

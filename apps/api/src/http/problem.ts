@@ -3,6 +3,15 @@ import type { ArgumentsHost, ExceptionFilter } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
 const problems = {
+  BAD_RETURN: [400, 'Bad Request', 'The return path is not allowed.'],
+  INVALID_STATE: [
+    400,
+    'Bad Request',
+    'The authorization transaction is invalid or no longer active.',
+  ],
+  INVALID_LOGOUT_TOKEN: [400, 'Bad Request', 'The logout token could not be verified.'],
+  ACCOUNT_LOCKED: [403, 'Forbidden', 'The account is locked.'],
+  IDP_UNAVAILABLE: [503, 'Service Unavailable', 'The identity provider is unavailable.'],
   INVALID_REQUEST: [400, 'Bad Request', 'The request does not match the API contract.'],
   SESSION_EXPIRED: [401, 'Unauthorized', 'An active session is required.'],
   FORBIDDEN: [403, 'Forbidden', 'Access to this resource is denied.'],
@@ -16,9 +25,17 @@ const problems = {
 
 type ProblemCode = keyof typeof problems;
 
-const codesByStatus = new Map<number, ProblemCode>(
-  Object.entries(problems).map(([code, value]) => [value[0], code as ProblemCode]),
-);
+const codesByStatus = new Map<number, ProblemCode>([
+  [400, 'INVALID_REQUEST'],
+  [401, 'SESSION_EXPIRED'],
+  [403, 'FORBIDDEN'],
+  [404, 'NOT_FOUND'],
+  [413, 'PAYLOAD_TOO_LARGE'],
+  [415, 'UNSUPPORTED_MEDIA_TYPE'],
+  [429, 'RATE_LIMITED'],
+  [500, 'INTERNAL_ERROR'],
+  [503, 'DEPENDENCY_UNAVAILABLE'],
+]);
 
 export class ApiProblem extends HttpException {
   constructor(readonly code: ProblemCode) {
@@ -54,6 +71,7 @@ export class ProblemFilter implements ExceptionFilter {
     void reply
       .status(status)
       .header('Cache-Control', 'no-store')
+      .header('Referrer-Policy', 'no-referrer')
       .type('application/problem+json')
       .send({
         type: 'about:blank',

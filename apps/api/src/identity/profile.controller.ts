@@ -1,9 +1,10 @@
 import { Controller, Get, Header, Inject, Query, Req } from '@nestjs/common';
 import { ApiCookieAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import type { FastifyRequest } from 'fastify';
 import { ApiError, correlationHeader } from '../http/openapi.ts';
 import { EmptyQueryPipe } from '../http/query.ts';
-import { sessionCookie, SessionReader } from './session-reader.ts';
+import type { FastifyRequest } from 'fastify';
+import { sessionCookie } from './auth/secrets.ts';
+import { SessionReader } from './session-reader.ts';
 import type { Profile } from './session-reader.ts';
 
 @Controller()
@@ -33,7 +34,11 @@ export class ProfileController {
   @ApiError(401, 'An active application session is required.')
   @ApiError(429, 'Request limit exceeded.')
   @ApiError(503, 'Database unavailable.')
-  me(@Req() request: FastifyRequest, @Query(EmptyQueryPipe) _query: object): Promise<Profile> {
-    return this.sessions.read(request.cookies[sessionCookie]);
+  async me(
+    @Req() request: FastifyRequest,
+    @Query(EmptyQueryPipe) _query: object,
+  ): Promise<Profile> {
+    const { profile } = await this.sessions.read(request.cookies[sessionCookie]);
+    return profile;
   }
 }

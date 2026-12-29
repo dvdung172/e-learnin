@@ -29,10 +29,10 @@ async function checkMigrations(t, admin, migrationDb) {
       migrateDatabase(migrationDb),
       migrateDatabase(migrationDb),
     ]);
-    assert.deepEqual(attempts.flat(), ['0001_phase5', '0002_local_access']);
+    assert.deepEqual(attempts.flat(), ['0001_phase5', '0002_local_access', '0003_authentication']);
     assert.deepEqual(await migrateDatabase(migrationDb), []);
     const tables = await admin.query("SELECT count(*) FROM pg_tables WHERE schemaname='elearn'");
-    assert.equal(tables.rows[0].count, '29');
+    assert.equal(tables.rows[0].count, '31');
   });
 }
 

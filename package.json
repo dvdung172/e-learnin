@@ -30,7 +30,9 @@
     "db:seed": "node --env-file-if-exists=.env packages/persistence/src/cli.ts seed",
     "db:generate": "node --env-file-if-exists=.env packages/persistence/src/generate-schema.mjs",
     "db:test": "pnpm --filter @elearn/persistence test:db",
-    "api:test:db": "turbo run test:db --filter=@elearn/api"
+    "api:test:db": "turbo run test:db --filter=@elearn/api",
+    "auth:realm": "node --env-file-if-exists=.env scripts/provision-keycloak.mjs",
+    "auth:test": "pnpm build && node --env-file=.env --test apps/api/test/keycloak.integration.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",

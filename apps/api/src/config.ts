@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { readAuthSettings } from './identity/auth/settings.ts';
+import type { AuthSettings } from './identity/auth/settings.ts';
 
 const origin = z.url().refine((value) => {
   const url = URL.parse(value);
@@ -22,7 +24,7 @@ const schema = z.object({
   }),
 });
 
-export type ApiConfig = z.infer<typeof schema>;
+export type ApiConfig = z.infer<typeof schema> & { auth: AuthSettings | null };
 
 export const apiConfigToken = Symbol('api-config');
 
@@ -50,7 +52,7 @@ export function readApiConfig(env: NodeJS.ProcessEnv): ApiConfig {
     logLevel: env['API_LOG_LEVEL'] ?? 'info',
     database: readDatabaseEnv(env),
   });
-  if (result.success) return result.data;
+  if (result.success) return { ...result.data, auth: readAuthSettings(env, result.data.origins) };
   const fields = result.error.issues.map(({ path }) => path.join('.')).join(', ');
   throw new Error('Invalid API configuration: ' + fields);
 }

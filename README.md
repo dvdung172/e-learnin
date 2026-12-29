@@ -48,3 +48,5 @@ Pre-commit quét secret bằng Gitleaks rồi chạy lint-staged. Commit-msg yê
 CODE-008 cấm comment trong code. `pnpm check:comments` dùng Oxc Parser cho JS, JSX, TS và TSX, và parser YAML cho YAML. Pre-commit kiểm tra theo cùng cú pháp trên tệp staged. Reviewer kiểm các định dạng còn lại, kể cả shell, SQL và code trong Markdown.
 
 Đọc [quy tắc dự án](docs/rules/README.md), [hướng dẫn đóng góp](CONTRIBUTING.md), [quyết định về workspace](docs/adr/0001-pnpm-turborepo.md) và [lộ trình](docs/07-implementation-roadmap-testing.md).
+
+Để bật đăng nhập BFF qua Keycloak, làm theo [hướng dẫn xác thực local](docs/runbooks/local-authentication.md). Cấu hình mẫu giữ `AUTH_ENABLED=false` cho đến khi cấp bí mật và khởi tạo realm.

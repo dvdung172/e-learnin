@@ -7,6 +7,7 @@ import { migrateDatabase } from '../../../packages/persistence/src/migrations.ts
 import { createApi } from '../dist/app.js';
 import { readApiConfig } from '../dist/config.js';
 import { ApiDatabase } from '../dist/database.js';
+import { SessionStore } from '../dist/identity/auth/session-store.js';
 import { checkGracefulShutdown } from './server-process.mjs';
 
 async function user(client, status = 'ACTIVE') {
@@ -86,6 +87,32 @@ await test(
     });
 
     await rejectInactiveSessions(server, pool, { active, locked, future });
+
+    await t.test('locked identities lose access and cannot obtain a new session', async () => {
+      const store = app.get(SessionStore);
+      const identity = {
+        subject: randomUUID(),
+        sid: randomUUID(),
+        issuedAt: Math.floor(Date.now() / 1000),
+        email: 'locked@example.invalid',
+        displayName: 'Lock Test',
+        mfa: false,
+        refresh: randomUUID(),
+        refreshExpiresIn: 900,
+      };
+      const settings = {
+        issuer: 'https://issuer.example.invalid',
+        sealingKey: randomBytes(32).toString('hex'),
+        sessionSeconds: 900,
+      };
+      const initial = await store.create(identity, settings);
+      assert.equal((await getProfile(server, initial.token)).statusCode, 200);
+      await pool.query("UPDATE elearn.users SET status='LOCKED' WHERE subject=$1", [
+        identity.subject,
+      ]);
+      assert.equal((await getProfile(server, initial.token)).statusCode, 401);
+      await assert.rejects(store.create(identity, settings), { code: 'ACCOUNT_LOCKED' });
+    });
 
     app.get(ApiDatabase).beforeApplicationShutdown();
     assert.equal((await server.inject('/health/ready')).statusCode, 503);

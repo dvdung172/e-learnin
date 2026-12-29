@@ -51,6 +51,24 @@ export interface AuditLog {
   target_type: string;
 }
 
+export interface AuthLoginFlows {
+  browser_hash: string;
+  expires_at: Timestamp;
+  nonce: string;
+  return_to: string;
+  state_hash: string;
+  verifier: string;
+}
+
+export interface AuthSessionCredentials {
+  created_at: Generated<Timestamp>;
+  expires_at: Timestamp;
+  id: Generated<string>;
+  mfa: boolean;
+  sealed_refresh_token: string;
+  token_hash: string;
+}
+
 export interface CourseCategories {
   active: Generated<boolean>;
   id: Generated<string>;
@@ -318,6 +336,8 @@ export interface DB {
   api_requests: ApiRequests;
   app_sessions: AppSessions;
   audit_log: AuditLog;
+  auth_login_flows: AuthLoginFlows;
+  auth_session_credentials: AuthSessionCredentials;
   course_categories: CourseCategories;
   course_reviews: CourseReviews;
   course_sections: CourseSections;

@@ -16,7 +16,15 @@ import { ApiDatabase } from './database.ts';
 import { HealthController } from './health/health.controller.ts';
 import { ProblemFilter } from './http/problem.ts';
 import { ProfileController } from './identity/profile.controller.ts';
-import { sessionCookie, SessionReader } from './identity/session-reader.ts';
+import { SessionReader } from './identity/session-reader.ts';
+import { AuthController, BackchannelController } from './identity/auth/auth.controller.ts';
+import { Backchannel } from './identity/auth/backchannel.ts';
+import { LoginFlows } from './identity/auth/flows.ts';
+import { Keycloak } from './identity/auth/keycloak.ts';
+import { LogoutRetry } from './identity/auth/logout-retry.ts';
+import { SessionStore } from './identity/auth/session-store.ts';
+import { sessionCookie } from './identity/auth/secrets.ts';
+import { SessionGuard } from './identity/session-guard.ts';
 import { apiLoggerToken, createLogger } from './logger.ts';
 
 const correlationPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -27,13 +35,19 @@ class ApiModule {
     return {
       module: ApiModule,
       imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: config.rateLimit }])],
-      controllers: [HealthController, ProfileController],
+      controllers: [HealthController, ProfileController, AuthController, BackchannelController],
       providers: [
         { provide: apiConfigToken, useValue: config },
         { provide: apiLoggerToken, useValue: logger },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         ApiDatabase,
         SessionReader,
+        SessionGuard,
+        Backchannel,
+        LoginFlows,
+        Keycloak,
+        LogoutRetry,
+        SessionStore,
       ],
     };
   }
@@ -102,7 +116,7 @@ export async function createApi(
     origin: config.origins,
     credentials: true,
     exposedHeaders: ['x-correlation-id', 'retry-after'],
-    methods: ['GET', 'HEAD', 'OPTIONS'],
+    methods: ['GET', 'HEAD', 'POST', 'OPTIONS'],
   });
   app.setGlobalPrefix('api/v1', {
     exclude: ['health/live', 'health/ready'].map((path) => ({ path, method: RequestMethod.ALL })),

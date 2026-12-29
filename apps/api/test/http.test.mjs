@@ -110,7 +110,15 @@ await test('publishes Swagger UI and OpenAPI for implemented operations', async 
   const server = await boot(t);
   assert.equal((await server.inject('/docs')).statusCode, 200);
   const spec = (await server.inject('/docs/openapi.json')).json();
-  assert.deepEqual(Object.keys(spec.paths).sort(), ['/api/v1/me', '/health/live', '/health/ready']);
+  assert.deepEqual(Object.keys(spec.paths).sort(), [
+    '/api/v1/auth/backchannel-logout',
+    '/api/v1/auth/callback',
+    '/api/v1/auth/login',
+    '/api/v1/auth/logout',
+    '/api/v1/me',
+    '/health/live',
+    '/health/ready',
+  ]);
   const operation = spec.paths['/api/v1/me'].get;
   assert.deepEqual(operation.security, [{ session: [] }]);
   assert(operation.responses['401'].content['application/problem+json']);
@@ -139,4 +147,65 @@ await test('can disable public docs and logs correlation without sensitive reque
   assert.equal(log.route, '/api/v1/me');
   assert.equal(log.status, 400);
   assert.doesNotMatch(JSON.stringify(lines), /private-(query|cookie|auth)-fixture/);
+});
+
+await test('rejects untrusted origins, ambiguous return paths and client-supplied roles before starting OIDC', async (t) => {
+  const origin = 'http://localhost:5173';
+  const env = {
+    NODE_ENV: 'test',
+    AUTH_ENABLED: 'true',
+    AUTH_LOCAL_HTTP: 'true',
+    AUTH_WEB_ORIGIN: origin,
+    AUTH_CALLBACK_URL: 'http://localhost:3000/api/v1/auth/callback',
+    AUTH_ISSUER: 'http://localhost:8080/realms/elearn',
+    AUTH_SEALING_KEY: 'a'.repeat(64),
+    AUTH_CLIENT_SECRET: 'x'.repeat(32),
+  };
+  assert.throws(
+    () => readApiConfig({ ...defaults, ...env, NODE_ENV: 'production' }),
+    /origin policy/,
+  );
+  const server = await boot(t, env);
+  const login = (payload, source = origin) =>
+    server.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      headers: { origin: source },
+      payload,
+    });
+  problem(await login({}, 'https://untrusted.invalid'), 403, 'FORBIDDEN');
+  problem(await login({ role: 'ADMIN' }), 400, 'INVALID_REQUEST');
+  for (const returnTo of [
+    '//untrusted.invalid',
+    '/a/..//untrusted.invalid',
+    '/%2funtrusted.invalid',
+    'https://untrusted.invalid',
+  ]) {
+    problem(await login({ returnTo }), 400, 'BAD_RETURN');
+  }
+});
+
+await test('role guard enforces membership and requires MFA for administrator actions', async () => {
+  const { Reflector } = await import('@nestjs/core');
+  const { SessionGuard, RequireRoles } = await import('../dist/identity/session-guard.js');
+  const request = { cookies: {} };
+  const identity = { profile: { roles: [] }, mfa: false };
+  const guard = new SessionGuard({ read: async () => identity }, new Reflector());
+  for (const role of ['STUDENT', 'INSTRUCTOR', 'REVIEWER', 'OPERATOR', 'ADMIN']) {
+    class Resource {}
+    RequireRoles(role)(Resource);
+    const context = {
+      getClass: () => Resource,
+      getHandler: () => Resource.prototype.constructor,
+      switchToHttp: () => ({ getRequest: () => request }),
+    };
+    identity.profile.roles = [];
+    await assert.rejects(guard.canActivate(context), { code: 'FORBIDDEN' });
+    identity.profile.roles = [role];
+    if (role === 'ADMIN') {
+      await assert.rejects(guard.canActivate(context), { code: 'FORBIDDEN' });
+      identity.mfa = true;
+    }
+    assert.equal(await guard.canActivate(context), true);
+  }
 });
