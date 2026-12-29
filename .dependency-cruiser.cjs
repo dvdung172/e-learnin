@@ -32,7 +32,7 @@ module.exports = {
     exclude: { path: '(^|/)(dist|build|coverage|[.]turbo)/' },
     tsPreCompilationDeps: true,
     enhancedResolveOptions: {
-      conditionNames: ['import', 'require', 'node', 'default'],
+      conditionNames: ['types', 'import', 'require', 'node', 'default'],
       exportsFields: ['exports'],
     },
   },

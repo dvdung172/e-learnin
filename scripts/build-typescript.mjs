@@ -4,6 +4,9 @@ import { transformSync } from 'oxc-transform';
 
 const sourceRoot = join(process.cwd(), 'src');
 const outputRoot = join(process.cwd(), 'dist');
+const decorator = process.argv.includes('--legacy-decorators')
+  ? { legacy: true, emitDecoratorMetadata: true }
+  : undefined;
 const files = globSync('**/*.ts', { cwd: sourceRoot, exclude: ['**/*.d.ts'] }).sort();
 
 for (const file of files) {
@@ -11,6 +14,7 @@ for (const file of files) {
   const output = join(outputRoot, file.replace(/\.ts$/, '.js'));
   const result = transformSync(input, readFileSync(input, 'utf8'), {
     target: 'es2023',
+    decorator,
     typescript: { onlyRemoveTypeImports: true, rewriteImportExtensions: 'rewrite' },
   });
 

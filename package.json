@@ -29,7 +29,8 @@
     "db:status": "node --env-file-if-exists=.env packages/persistence/src/cli.ts status",
     "db:seed": "node --env-file-if-exists=.env packages/persistence/src/cli.ts seed",
     "db:generate": "node --env-file-if-exists=.env packages/persistence/src/generate-schema.mjs",
-    "db:test": "pnpm --filter @elearn/persistence test:db"
+    "db:test": "pnpm --filter @elearn/persistence test:db",
+    "api:test:db": "turbo run test:db --filter=@elearn/api"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",

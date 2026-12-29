@@ -1,6 +1,6 @@
 # E-Learning
 
-Sprint 1. Workspace hiện có `@elearn/quality` để kiểm tra comment theo cú pháp JS, TS và YAML. Hạ tầng local cung cấp PostgreSQL, RabbitMQ và Keycloak. Web và API sẽ được bổ sung trong các Task tiếp theo.
+Sprint 1. Workspace hiện có `@elearn/quality` để kiểm tra comment theo cú pháp JS, TS và YAML. Hạ tầng local cung cấp PostgreSQL, RabbitMQ và Keycloak. API nền tảng dùng NestJS và Fastify.
 
 ## Cài đặt
 
@@ -26,6 +26,10 @@ Sau khi điền mật khẩu local vào `.env`, chạy `pnpm infra:up`. Lệnh c
 ## Database local
 
 Sau khi PostgreSQL healthy, chạy `pnpm db:migrate` rồi `pnpm db:status`. Dùng `pnpm db:seed` để thêm danh mục mẫu, `pnpm db:generate` để cập nhật kiểu Kysely và `pnpm db:test` để chạy test trên PostgreSQL tạm. Xem [quy trình migration và kiểm thử](docs/runbooks/local-database.md).
+
+## API local
+
+Khởi động hạ tầng và áp dụng migration, sau đó chạy `pnpm dev` hoặc `pnpm build` rồi `pnpm --filter @elearn/api start`. Swagger ở [cổng local 3000](http://127.0.0.1:3000/docs). Xem [runbook API](docs/runbooks/local-api.md) để biết cấu hình và cách kiểm tra trên PostgreSQL thật.
 
 ## Kiểm tra thay đổi
 

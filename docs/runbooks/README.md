@@ -14,3 +14,5 @@ Khi triển khai một dịch vụ cần người trực xử lý lỗi, lập r
 [Khởi động và kiểm tra hạ tầng phát triển cục bộ](local-infrastructure.md).
 
 [Migration và kiểm thử PostgreSQL cục bộ](local-database.md).
+
+[Khởi động và kiểm tra API cục bộ](local-api.md).

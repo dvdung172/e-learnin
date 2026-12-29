@@ -1,0 +1,7 @@
+{
+  "workspaces": {
+    "apps/api": {
+      "ignoreDependencies": ["@oxc-project/runtime"]
+    }
+  }
+}

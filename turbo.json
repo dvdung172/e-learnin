@@ -6,7 +6,8 @@
     },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "dependsOn": ["^build"]
     },
     "test": {
       "dependsOn": ["^build"],
@@ -15,6 +16,10 @@
     "type-check": {
       "dependsOn": ["^build"],
       "outputs": []
+    },
+    "test:db": {
+      "dependsOn": ["^build"],
+      "cache": false
     }
   },
   "globalDependencies": ["tsconfig.base.json", "scripts/build-typescript.mjs"]
