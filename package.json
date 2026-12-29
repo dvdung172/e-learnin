@@ -20,7 +20,11 @@
     "test": "node --test tests/project-rules.test.mjs && turbo run test",
     "format:check": "oxfmt --check .",
     "format": "oxfmt --write .",
-    "check": "pnpm format:check && pnpm lint && pnpm type-check && pnpm test && pnpm build && pnpm check:unused"
+    "check": "pnpm format:check && pnpm lint && pnpm type-check && pnpm test && pnpm build && pnpm check:unused",
+    "infra:up": "docker compose up -d --wait --wait-timeout 240",
+    "infra:down": "docker compose down",
+    "infra:logs": "docker compose logs --tail 100",
+    "infra:status": "docker compose ps --all"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",

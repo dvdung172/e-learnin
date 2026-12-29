@@ -1,6 +1,6 @@
 # E-Learning
 
-Sprint 1 · S1-01. Workspace hiện có `@elearn/quality` để kiểm tra comment theo cú pháp JS, TS và YAML. Chưa có ứng dụng web, API hay dịch vụ cần khởi động.
+Sprint 1. Workspace hiện có `@elearn/quality` để kiểm tra comment theo cú pháp JS, TS và YAML. Hạ tầng local cung cấp PostgreSQL, RabbitMQ và Keycloak. Web và API sẽ được bổ sung trong các Task tiếp theo.
 
 ## Cài đặt
 
@@ -15,9 +15,13 @@ pnpm check
 pnpm dev
 ```
 
-Sau khi cài, Husky đặt đường dẫn hook thành `.husky/_`. pnpm lưu cache tại `.pnpm-store/`. Các lệnh hiện tại không cần secret hay tệp .env. Xem [.env.example](.env.example) để biết các biến mẫu.
+Sau khi cài, Husky đặt đường dẫn hook thành `.husky/_`. pnpm lưu cache tại `.pnpm-store/`. Kiểm tra mã nguồn có thể chạy trước khi cấu hình hạ tầng. Xem [.env.example](.env.example) để biết các biến mẫu.
 
 `pnpm dev` theo dõi thay đổi TypeScript. Nhấn Ctrl+C để dừng.
+
+## Hạ tầng local
+
+Sau khi điền mật khẩu local vào `.env`, chạy `pnpm infra:up`. Lệnh chờ PostgreSQL, RabbitMQ và Keycloak sẵn sàng. Dùng `pnpm infra:status` để xem health, `pnpm infra:logs` để xem log và `pnpm infra:down` để dừng, giữ lại dữ liệu. Xem [runbook local](docs/runbooks/local-infrastructure.md) để cấu hình lần đầu và xử lý lỗi.
 
 ## Kiểm tra thay đổi
 

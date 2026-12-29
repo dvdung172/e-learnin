@@ -10,3 +10,5 @@ Khi triển khai một dịch vụ cần người trực xử lý lỗi, lập r
 | Biên và danh tính | Lỗi quyền, thu hồi và quay khóa, khôi phục sau sự cố cache |
 
 Đây là danh mục cần hoàn thiện khi có môi trường, chưa phải các quy trình đã diễn tập.
+
+[Khởi động và kiểm tra hạ tầng phát triển cục bộ](local-infrastructure.md).

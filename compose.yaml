@@ -1,0 +1,95 @@
+name: elearn-local
+
+services:
+  postgres:
+    image: postgres:17.12-bookworm
+    environment:
+      POSTGRES_PASSWORD: ${LOCAL_POSTGRES_ADMIN_PASSWORD:?Set LOCAL_POSTGRES_ADMIN_PASSWORD in .env}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      LOCAL_APP_DB_PASSWORD: ${LOCAL_APP_DB_PASSWORD:?Set LOCAL_APP_DB_PASSWORD in .env}
+      LOCAL_KEYCLOAK_DB_PASSWORD: ${LOCAL_KEYCLOAK_DB_PASSWORD:?Set LOCAL_KEYCLOAK_DB_PASSWORD in .env}
+    ports:
+      - '127.0.0.1:${LOCAL_POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/docker/postgres/01-databases.sql:/docker-entrypoint-initdb.d/01-databases.sql:ro
+    networks:
+      - local
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - PGPASSWORD="$$LOCAL_APP_DB_PASSWORD" psql -w -h 127.0.0.1 -U elearn_app -d elearn -Atqc 'SELECT 1'
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 15s
+    cpus: 1
+    mem_limit: 768m
+
+  rabbitmq:
+    image: rabbitmq:4.4.2-management
+    hostname: elearn-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: elearn_app
+      RABBITMQ_DEFAULT_PASS: ${LOCAL_RABBITMQ_PASSWORD:?Set LOCAL_RABBITMQ_PASSWORD in .env}
+      RABBITMQ_DEFAULT_VHOST: /elearn
+    ports:
+      - '127.0.0.1:${LOCAL_RABBITMQ_PORT:-5672}:5672'
+      - '127.0.0.1:${LOCAL_RABBITMQ_MANAGEMENT_PORT:-15672}:15672'
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+      - ./infra/docker/rabbitmq/20-local.conf:/etc/rabbitmq/conf.d/20-local.conf:ro
+    networks:
+      - local
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, check_port_connectivity]
+      interval: 10s
+      timeout: 8s
+      retries: 8
+      start_period: 20s
+    cpus: 1
+    mem_limit: 768m
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    command: [start-dev]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: elearn_identity
+      KC_DB_PASSWORD: ${LOCAL_KEYCLOAK_DB_PASSWORD:?Set LOCAL_KEYCLOAK_DB_PASSWORD in .env}
+      KC_BOOTSTRAP_ADMIN_USERNAME: elearn_local_admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${LOCAL_KEYCLOAK_ADMIN_PASSWORD:?Set LOCAL_KEYCLOAK_ADMIN_PASSWORD in .env}
+      KC_HEALTH_ENABLED: 'true'
+      KC_METRICS_ENABLED: 'true'
+    ports:
+      - '127.0.0.1:${LOCAL_KEYCLOAK_PORT:-8080}:8080'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - local
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/9000
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3
+          read -r status <&3
+          [[ "$$status" == 'HTTP/1.1 200 '* ]]
+      interval: 5s
+      timeout: 4s
+      retries: 18
+      start_period: 45s
+    cpus: 2
+    mem_limit: 1536m
+
+networks:
+  local:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  rabbitmq-data:
