@@ -1,0 +1,13 @@
+* @ORG/maintainers
+/apps/web/ @ORG/web
+/apps/api/ @ORG/backend
+/apps/processing-api/ @ORG/backend @ORG/media
+/apps/background/ @ORG/backend @ORG/media
+/apps/media-job/ @ORG/media
+/apps/media-edge/ @ORG/media @ORG/security
+/packages/ @ORG/maintainers
+/packages/persistence/ @ORG/database @ORG/backend
+/infra/ @ORG/platform
+/docs/rules/ @ORG/maintainers
+/.github/ @ORG/maintainers @ORG/platform
+/SECURITY.md @ORG/security

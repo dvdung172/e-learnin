@@ -1,0 +1,98 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chi phí video · Phase 6</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1220px;background:#f4f7f7;color:#163344;font:15px/1.55 system-ui;padding:3vw}h1{font-size:clamp(26px,4vw,42px);letter-spacing:-.04em;line-height:1.15;margin:12px 0}h2{font-size:20px}header small,summary{color:#076953;font-weight:700}p{max-width:92ch}section,details,form{background:white;padding:18px;border:1px solid #d9e4e5;border-radius:14px;margin:16px 0}summary{cursor:pointer}button{padding:9px 14px;background:#124451;color:white;border:0;border-radius:8px;cursor:pointer;margin:4px}button:hover{background:#027559}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(174px,1fr));gap:14px;margin:14px 0}input{display:block;width:100%;padding:9px;font:inherit;color:inherit;border:1px solid #94acaf;border-radius:6px}input:invalid{border:2px solid #ac3838}label{font-size:13px;font-weight:600}.tile{background:#eaf4f2;padding:16px;border-radius:10px}.tile strong{display:block;font-size:25px;color:#075b4c}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}th,td{text-align:right;padding:9px;border-bottom:1px solid #e1eaec}td:first-child,th:first-child{text-align:left}th{font-size:13px}tr:last-child{font-weight:bold}.scroll{overflow:auto}a{color:#066954}.bar{height:20px;border-radius:4px;background:#107865;margin:5px 0 12px}.row{display:grid;grid-template-columns:84px 1fr 112px;align-items:center;gap:9px}.row span:last-child{text-align:right}#warn{color:#913f17}output{display:block}small{font-size:13px}
+</style>
+<header><small>E-LEARNING / PHASE 6 &nbsp; · &nbsp; USD MỖI 30 NGÀY</small>
+<h1>Chi phí chuyển mã và phân phối video</h1>
+<p>So sánh ba cách chạy FFmpeg trên cùng nền ứng dụng K3s. Thay số liệu đo được để xem chi phí và khoảng hòa vốn. Bảng chạy cục bộ, không gửi dữ liệu ra ngoài.</p></header>
+<form id="inputs"><div class="grid" id="main"></div>
+<details><summary>Năng lực VPS, dữ liệu R2, lưu lượng và vận hành</summary><div id="more" class="grid"></div>
+<small>Đổi thời lượng video không tự thay dung lượng và thời gian chạy. Hãy điều chỉnh đồng thời theo phép đo. Đĩa tạm gồm cả nguồn và kết quả. Giá node thay đổi vẫn giả định 6.000 GiB chuyển ra mỗi node.</small></details>
+<button type="button" id="reset">Đặt lại giả định</button><button type="button" id="newrate">Dùng giá R2 0,0185 USD</button>
+<button type="button" id="csv">Tải bảng CSV</button></form>
+<p id="warn" role="alert"></p><output id="results"></output>
+<footer><p>Đơn giá đối chiếu ngày 28/12/2026. Xem <a href="06-cloud-cost-break-even.md">giả định, công thức, giới hạn và nguồn</a>. Số liệu là kịch bản, chưa bao gồm thuế, nhân công hoặc các khoản bổ sung nếu để trống chi phí tương ứng. Năm máy nền, backup và LB được giữ cố định. Chi phí VPS media vẫn phát sinh khi Job về 0.</p></footer>
+<script>
+const defaults={N:1000,L:30,S:2,O:1.25,T:1200,TF:1200,TL:1200,r:5,u:70,k:3,m:2,P:168,months:12,src:1,watch:5,hit:85,cpu:2,rate:0.015,wage:0,hK:0,hF:0,hL:0,extra:0,net:0,bridge:0,scratch:4};
+const ceil=Math.ceil, max=Math.max,min=Math.min, million=1e6;
+function dto(gib){
+ let d=max(0,gib-100),cost=0;
+ for(const [width,price] of [[10240,.09],[40960,.085],[102400,.07],[Infinity,.05]]){
+   let x=min(d,width); cost+=x*price; d-=x;
+ }
+ return cost
+}
+function calc(p,N=p.N){
+ let {L,S,O,T,TF,TL,r,u,k,m,P,months,src,watch,hit,cpu,rate,wage,hK,hF,hL,extra,net,bridge,scratch}=p;
+ let Q=N*(1+r/100),gib=Q*O*1e9/2**30;
+ let cap=2592000*k*u/100/T/(1+r/100),nodes=max(m,ceil(N/cap-1e-10));
+ let util=100*Q*T/(2592000*k*nodes);
+ let storage=N*(S*src+O*months)+Q*O/30;
+ let segments=ceil(L*60/4),parts=ceil(S*1e9/(16*2**20)),files=3*segments+5;
+ let requests=N*watch*(900+4);
+ let A=N*(parts+3)+Q*(files+2+2*ceil(files/1000))+N*files;
+ let B=5*N+Q*3+requests*(1-hit/100);
+ let rent=max(0,ceil(storage)-10)*rate;
+ let opsA=4.5*max(0,ceil(A/million)-1),opsB=.36*max(0,ceil(B/million)-10);
+ let edge=5+.3*max(0,requests/million-10)+.02*max(0,requests*cpu/million-30);
+ let queue=.4*max(0,3*N/million-1);
+ let cf=rent+opsA+opsB+edge+queue;
+ let base=5*48*1.3+12;
+ const over=x=>.01*max(0,x-25000*30/28);
+ let common=base+cf+extra+over(net);
+ let K=nodes*P+.01*max(0,gib+net-(25000+6000*nodes)*30/28)-over(net)+wage*hK;
+ let egress=dto(gib);
+ let Fcpu=Q*max(60,ceil(TF))*(2*.000011244+4*.000001235+.005/3600);
+ let Lcpu=Q*(TL*(4*.0000166667+5.5*.0000000309)+.2/million);
+ let F=max(scratch,S+O)<=20?Fcpu+egress+bridge+wage*hF:null;
+ let ok=TL<=1800&&max(scratch,S+O)<=6;
+ let Afn=ok?Lcpu+egress+bridge+wage*hL:null;
+ return {N,Q,gib,cap,nodes,util,storage,requests,A,B,rent,opsA,opsB,edge,queue,cf,common,K,F,Afn,egress,Fcpu,Lcpu,tk:K+common,tf:F===null?null:F+common,tl:ok?Afn+common:null}
+}
+function intervals(p,field='F',limit=50000){
+ let result=[],last=null;
+ for(let n=1;n<=limit;n++){
+  let v=calc(p,n),winner=v[field]===null?'Ngoài giới hạn':v.K<=v[field]?'K3s':field==='F'?'Fargate':'Lambda';
+  if(last!==winner){result.push({from:n,to:n,winner});last=winner}
+  else result[result.length-1].to=n
+ }
+ return result
+}
+const labels={N:'Video mới/tháng',L:'Phút mỗi video',S:'Nguồn (GB/video)',O:'HLS (GB/video)',T:'K3s (giây/lượt)',TF:'Fargate (giây/lượt)',TL:'Lambda (giây/lượt)',r:'Tải xử lý thêm (%)',u:'Mức dùng mục tiêu (%)',k:'Job đồng thời/node',m:'Node media tối thiểu',P:'USD/node media',months:'Tháng HLS tích lũy',src:'Tháng nguồn lưu',watch:'Giờ xem/video mới¹',hit:'Cache hit theo request (%)',cpu:'CPU Worker (ms/request)',rate:'USD/GB-tháng R2',wage:'USD/giờ vận hành',hK:'Giờ riêng K3s media',hF:'Giờ riêng Fargate',hL:'Giờ riêng Lambda',extra:'USD chung bổ sung',net:'GiB VPS khác/tháng',bridge:'USD cầu nối AWS',scratch:'Đĩa tạm đỉnh (GiB)'};
+const el=id=>document.getElementById(id),fmt=(x,d=2)=>x==null?'N/A':x.toLocaleString('vi-VN',{minimumFractionDigits:d,maximumFractionDigits:d});
+for(let [i,key] of Object.keys(defaults).entries()){
+ let pos=['N','L','T','TF','TL','k','m','u','O','S','P','scratch'].includes(key),integer=['N','k','m','T','TF','TL'].includes(key);
+ let lab=document.createElement('label');lab.textContent=labels[key];
+ let input=document.createElement('input');input.type='number';input.id=key;input.required=true;
+ input.step=integer?'1':'any';input.min=pos?(integer?'1':'0.00001'):'0';
+ if(['u','hit'].includes(key)) input.max=100;
+ if(key==='N')input.max=50000;
+ lab.append(input);el(i<7?'main':'more').append(lab)
+}
+const rows=[['Video mới','N'],['Số node media K3s','nodes'],['Sử dụng node (%)','util'],['R2 (GB-tháng)','storage'],['R2 lưu trữ','rent'],['R2 Class A','opsA'],['R2 Class B','opsB'],['Worker biên','edge'],['Cloudflare Queues','queue'],['Tổng dùng chung','common'],['Riêng K3s media','K'],['AWS xuất dữ liệu (đã tính)','egress'],['Riêng Fargate','F'],['Riêng Lambda','Afn'],['Tổng Fargate','tf'],['Tổng Lambda','tl'],['Tổng K3s','tk']];
+let last=[],settings;
+function show(){
+ if(!el('inputs').checkValidity()){el('results').innerHTML='';el('warn').textContent='Kiểm tra ô viền đỏ. Phạm vi 1–50.000 video/tháng.';el('csv').disabled=true;return}
+ let p=Object.fromEntries(Object.keys(defaults).map(k=>[k,Number(el(k).value)]));settings=p;
+ let a=calc(p);last=[100,1000,10000,50000,p.N].map(n=>calc(p,n));el('csv').disabled=false;
+ let options=[['K3s',a.tk],['Fargate',a.tf],['Lambda',a.tl]].filter(z=>z[1]!=null);
+ let limit=max(...options.map(z=>z[1]));
+ el('warn').textContent=(a.tl==null?'Lambda vượt ngưỡng cấu hình 1.800 giây hoặc 6 GiB. ':'')+(a.tf==null?'Fargate vượt ngân sách đĩa 20 GiB. ':'')+(a.gib>153600?'Cần kiểm tra giá hợp đồng cho lưu lượng rất lớn. ':'');
+ let ranges=field=>intervals(p,field).map(z=>z.winner+' '+fmt(z.from,0)+'–'+fmt(z.to,0)).join(' · ');
+ el('results').innerHTML='<section><h2>Kịch bản '+fmt(p.N,0)+' video</h2><div class="grid">'+
+ [['K3s · USD/tháng',fmt(a.tk)],['USD/video mới',fmt(a.tk/p.N)],['Node media',a.nodes],['Giờ chạy Job',fmt(a.Q*p.T/3600,1)]].map(([k,v])=>'<div class="tile">'+k+'<strong>'+v+'</strong></div>').join('')+'</div>'+
+ options.map(([k,v],i)=>'<div class="row"><b>'+k+'</b><div><div class="bar" style="width:'+100*v/limit+'%;background:'+['#107865','#36639d','#8c689b'][i]+'"></div></div><span>'+fmt(v)+'</span></div>').join('')+
+ '<h2>Phương án ít tốn hơn theo sản lượng tháng</h2><p>So với Fargate · '+ranges('F')+'</p><p>So với Lambda · '+ranges('Afn')+'</p><small>Quét từng N từ 1 đến 50.000. Khi bằng nhau ưu tiên K3s. N/A chỉ cấu hình vượt giới hạn mô hình. Đây là so sánh từng cặp.</small></section>'+
+ '<section class="scroll"><table><thead><tr><th>Hạng mục</th><th>100</th><th>1.000</th><th>10.000</th><th>50.000</th><th>Đang chọn</th></tr></thead><tbody>'+
+ rows.map(([name,k])=>'<tr><td>'+name+'</td>'+last.map(z=>'<td>'+fmt(z[k],['N','nodes'].includes(k)?0:2)+'</td>').join('')+'</tr>').join('')+
+ '</tbody></table><p>¹ Tổng giờ xem của toàn thư viện chia cho N. Tổng dùng chung gồm 324 USD hạ tầng nền, Cloudflare và các khoản chung đã nhập. Không cộng lại các dòng thành phần. R2 tính theo số tháng nội dung tích lũy, không tự xóa khóa đang bán.</p></section>'
+}
+function setDefault(){for(let k in defaults)el(k).value=defaults[k];show()}
+el('inputs').oninput=show;el('inputs').onsubmit=e=>e.preventDefault();el('reset').onclick=setDefault;
+el('newrate').onclick=()=>{el('rate').value=.0185;show()};
+el('csv').onclick=()=>{
+ let data=[['Item','100','1000','10000','50000','Selected'],...rows.map(([name,k])=>[name,...last.map(x=>x[k]??'NA')]),[],['Input','Value'],...Object.entries(settings).map(([k,v])=>[labels[k],v])];
+ let url=URL.createObjectURL(new Blob(['\uFEFF'+data.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));let link=document.createElement('a');link.href=url;link.download='phase-6.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),500)
+};setDefault()
+</script></html>

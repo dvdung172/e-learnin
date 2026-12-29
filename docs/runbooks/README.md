@@ -1,0 +1,12 @@
+# Hướng dẫn vận hành
+
+Khi triển khai một dịch vụ cần người trực xử lý lỗi, lập runbook theo [mẫu](../templates/runbook.md). Mỗi runbook gắn với cảnh báo, phạm vi quyền thao tác và môi trường đã diễn tập. Kịch bản cần ưu tiên nằm trong [Phase 7, mục 24.4](../07-implementation-roadmap-testing.md).
+
+| Khi có thành phần | Runbook cần kiểm chứng |
+|---|---|
+| PostgreSQL và K3s | Mất primary, khôi phục WAL và snapshot, xác minh chỉ một bên ghi |
+| RabbitMQ và relay | Mất quorum, publish chưa xác nhận, đối chiếu lệnh |
+| Job FFmpeg | Lease hết hạn, mất callback, replay ca lỗi, kiểm kê và dọn tệp |
+| Biên và danh tính | Lỗi quyền, thu hồi và quay khóa, khôi phục sau sự cố cache |
+
+Đây là danh mục cần hoàn thiện khi có môi trường, chưa phải các quy trình đã diễn tập.
