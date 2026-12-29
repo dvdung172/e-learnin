@@ -1,0 +1,4 @@
+set -eu
+pnpm type-check
+pnpm check:architecture
+pnpm test

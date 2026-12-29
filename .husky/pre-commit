@@ -1,0 +1,4 @@
+set -eu
+PATH="$PWD/.tools:$PATH"
+gitleaks git --staged --redact --no-banner
+pnpm exec lint-staged

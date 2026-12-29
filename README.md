@@ -1,0 +1,38 @@
+# E-Learning
+
+Sprint 1 · S1-01. Workspace hiện có `@elearn/quality` để kiểm tra comment theo cú pháp JS, TS và YAML. Chưa có ứng dụng web, API hay dịch vụ cần khởi động.
+
+## Cài đặt
+
+Dùng Git, shell POSIX, Node.js 26.10.0 theo `.nvmrc` và pnpm 12.25.1. Cài [Gitleaks 8.30.1](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1) đúng hệ điều hành và kiến trúc, kiểm tra checksum trước khi đặt binary trong PATH hoặc tại `.tools/gitleaks`. Hook chặn commit nếu thiếu công cụ này.
+
+Tại thư mục gốc của bản clone, chạy lần lượt
+
+```sh
+pnpm install --frozen-lockfile
+git config --get core.hooksPath
+pnpm check
+pnpm dev
+```
+
+Sau khi cài, Husky đặt đường dẫn hook thành `.husky/_`. pnpm lưu cache tại `.pnpm-store/`. Các lệnh hiện tại không cần secret hay tệp .env. Xem [.env.example](.env.example) để biết các biến mẫu.
+
+`pnpm dev` theo dõi thay đổi TypeScript. Nhấn Ctrl+C để dừng.
+
+## Kiểm tra thay đổi
+
+| Lệnh                | Phạm vi                                                                    |
+| ------------------- | -------------------------------------------------------------------------- |
+| `pnpm format:check` | Kiểm định dạng. Dùng `pnpm format` để ghi lại các tệp thuộc phạm vi Oxfmt. |
+| `pnpm lint`         | Oxlint có phân tích kiểu, kiểm comment và biên phụ thuộc                   |
+| `pnpm type-check`   | Kiểm kiểu strict, không xuất tệp                                           |
+| `pnpm test`         | Test quy tắc bằng Node và test workspace bằng Vitest                       |
+| `pnpm build`        | Kiểm kiểu và biên dịch TypeScript sang JavaScript bằng Oxc Transformer     |
+| `pnpm check`        | Chạy các bước kiểm tra trên và Knip                                        |
+| `pnpm audit`        | Tra cứu lỗ hổng dependency qua registry, chạy riêng                        |
+
+Pre-commit quét secret bằng Gitleaks rồi chạy lint-staged. Commit-msg yêu cầu Conventional Commits có scope, ví dụ `chore(workspace): update tooling`. Pre-push chạy kiểm kiểu, biên phụ thuộc và test.
+
+CODE-008 cấm comment trong code. `pnpm check:comments` dùng Oxc Parser cho JS, JSX, TS và TSX, và parser YAML cho YAML. Pre-commit kiểm tra theo cùng cú pháp trên tệp staged. Reviewer kiểm các định dạng còn lại, kể cả shell, SQL và code trong Markdown.
+
+Đọc [quy tắc dự án](docs/rules/README.md), [hướng dẫn đóng góp](CONTRIBUTING.md), [quyết định về workspace](docs/adr/0001-pnpm-turborepo.md) và [lộ trình](docs/07-implementation-roadmap-testing.md).
