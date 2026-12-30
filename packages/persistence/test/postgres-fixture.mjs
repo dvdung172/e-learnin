@@ -87,5 +87,5 @@ export async function startPostgres(t) {
   const app = new Pool(appConfig);
   pools.push(admin, app);
   await waitForDatabase(container);
-  return { admin, app, adminConfig, appConfig };
+  return { admin, app, adminConfig, appConfig, container };
 }

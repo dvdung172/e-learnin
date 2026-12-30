@@ -1,9 +1,9 @@
 import fastify from 'fastify';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Kysely } from 'kysely';
 import type { DB } from '@elearn/persistence';
 import { claimBody, heartbeat, credentials, finish, prefix, profile } from '@elearn/contracts';
-import { claimCommand, digest } from '@elearn/video';
+import { claimCommand } from '@elearn/video';
 import type { Storage } from '@elearn/video';
 import { z } from 'zod';
 import { beat, freeze, lookup, commit, fail } from './attempt.ts';
@@ -74,26 +74,61 @@ async function finalize(service: Service, ref: z.infer<typeof params>, input: un
   return { ...result, cleanupPending: cleanup.some((item) => item.status === 'rejected') };
 }
 
-export function processingApi(service: Service, credentialHash: string): FastifyInstance {
-  const app = fastify({ logger: false, bodyLimit: 8192, requestTimeout: 10000 });
-  const { db, owner, store } = service;
+type Runtime = Omit<Service, 'owner'> & {
+  authenticate: (token: string) => Promise<Owner>;
+  tls?: { cert: Buffer; key: Buffer };
+};
+function secure(app: FastifyInstance, runtime: Runtime) {
+  const { db, store } = runtime;
+  const owners = new WeakMap<FastifyRequest, Owner>();
+  function service(req: FastifyRequest): Service {
+    const owner = owners.get(req);
+    if (!owner) throw new Error('Missing identity');
+    return { db, store, owner };
+  }
+  app.get('/health/live', async () => ({ status: 'ok' }));
+  app.get('/health/ready', async (_req, reply) => {
+    const ready = await db
+      .selectFrom('roles')
+      .select('code')
+      .limit(1)
+      .executeTakeFirst()
+      .catch(() => null);
+    return reply.code(ready ? 200 : 503).send({ ready: Boolean(ready) });
+  });
   app.addHook('onRequest', async (req, reply) => {
-    if (
-      !req.headers.authorization?.startsWith('Bearer ') ||
-      digest(req.headers.authorization.slice(7)) !== credentialHash
-    )
-      return reply.code(403).send({ code: 'WORKLOAD_DENIED' });
+    if (['/health/live', '/health/ready'].includes(req.routeOptions.url ?? '')) return;
+    const auth = req.headers.authorization;
+    const owner = auth?.startsWith('Bearer ')
+      ? await runtime.authenticate(auth.slice(7)).catch(() => null)
+      : null;
+    if (!owner) return reply.code(403).send({ code: 'WORKLOAD_DENIED' });
+    owners.set(req, owner);
   });
   app.setErrorHandler((error, _req, reply) => {
     const status = error instanceof z.ZodError ? 422 : 409;
     void reply.code(status).send({ code: status === 422 ? 'COMMAND_MISMATCH' : 'RECONCILING' });
   });
-  app.post(base + '/claim', (req) => claim(service, job.parse(req.params).jobId, req.body));
+  return service;
+}
+export function processingApi(runtime: Runtime): FastifyInstance {
+  const { db, store, tls } = runtime;
+  const options = {
+    logger: false,
+    bodyLimit: 8192,
+    requestTimeout: 10000,
+    ...(tls ? { https: tls } : {}),
+  };
+  const app = fastify(options);
+  const service = secure(app, runtime);
+  app.post(base + '/claim', (req) => claim(service(req), job.parse(req.params).jobId, req.body));
   app.put(path + '/heartbeat', (req) => {
+    const { owner } = service(req);
     const input = heartbeat.parse(req.body);
     return beat(db, { ...params.parse(req.params), generation: input.generation }, owner, input);
   });
   app.post(path + '/credentials', async (req) => {
+    const { owner } = service(req);
     const input = credentials.parse(req.body);
     const attempt = await lookup(
       db,
@@ -108,8 +143,9 @@ export function processingApi(service: Service, credentialHash: string): Fastify
       ),
     };
   });
-  app.post(path + '/finish', (req) => finalize(service, params.parse(req.params), req.body));
+  app.post(path + '/finish', (req) => finalize(service(req), params.parse(req.params), req.body));
   app.post(path + '/fail', async (req) => {
+    const { owner } = service(req);
     const { generation } = z
       .object({ generation: z.int().positive(), errorCode: z.literal('MEDIA_INVALID') })
       .parse(req.body);

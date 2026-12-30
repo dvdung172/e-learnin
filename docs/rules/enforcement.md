@@ -42,7 +42,7 @@
 | T6 · Web | [Component, form, UI, cookie và player](../runbooks/local-web.md) | Kiểm tra mất mạng, hết phiên, quyền, bàn phím và cleanup qua `pnpm check`, `pnpm web:test`, `pnpm web:test:auth` |
 | T7 · Event | [Broker, schema, outbox và quyết định ACK](../runbooks/local-events.md) | `pnpm check` và `pnpm events:test` kiểm tra giao trùng, sai tuyến, mất phản hồi, hết lease và DLQ |
 | T8 · Video PoC | [Tải MP4 và phát HLS riêng tư](../runbooks/local-video.md) qua `pnpm video:test` | Trace một tệp đủ quyền, từ chối người ngoài. Ghi rõ phần chỉ mô phỏng và phần cần môi trường thật |
-| T9 · Container và K3s | Image, giới hạn, phân bố node, KEDA | Build, render, kiểm tra quyền và thử nhận Job trong môi trường đã duyệt |
+| T9 · Container và K3s | [Image, Helm, giới hạn và phân bố node](../runbooks/local-kubernetes.md) | `pnpm container:build`, `pnpm cluster:check` và `pnpm cluster:test` trên k3d riêng. Kiểm tra token, Job, ACK và phạm vi bằng chứng local |
 | T10 · CI và bàn giao | GitHub Actions, test tổng hợp, scan, coverage và hướng dẫn | Kiểm chứng từng gate, ghi riêng kết quả local và CI remote. Chưa có remote thì không báo CI đã chạy |
 
 T1–T10 khởi đầu các phép kiểm tra cho phần đã triển khai. Các ca hoàn chỉnh vẫn theo [lộ trình Phase 7](../07-implementation-roadmap-testing.md). Công cụ chỉ xử lý workspace có thật. Không tạo implementation giả để vượt gate.

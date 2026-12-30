@@ -37,6 +37,9 @@
     "web:test": "pnpm --filter @elearn/web test:browser",
     "events:setup": "turbo run build --filter=@elearn/messaging && node --env-file=.env scripts/rabbitmq-setup.mjs",
     "events:relay": "turbo run build --filter=@elearn/background && pnpm --filter @elearn/background start",
+    "container:build": "docker buildx bake -f infra/docker/images.hcl --load",
+    "cluster:check": "helm lint --strict infra/helm/elearn && node --test packages/quality/test/chart.test.mjs",
+    "cluster:test": "pnpm build && node --test tests/kubernetes/cluster.integration.mjs",
     "video:test": "pnpm build && node --test tests/video/video.integration.mjs",
     "events:test": "turbo run build --filter=@elearn/background --filter=@elearn/media-job && node --test tests/integration/events.integration.mjs"
   },

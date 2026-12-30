@@ -24,3 +24,5 @@ Khi triển khai một dịch vụ cần người trực xử lý lỗi, lập r
 [RabbitMQ, outbox và xử lý lỗi giao lệnh](local-events.md).
 
 [Task 8 · Tải MP4, tạo HLS và kiểm tra quyền phát](local-video.md).
+
+[Task 9 · Docker, Helm, k3d và KEDA](local-kubernetes.md).

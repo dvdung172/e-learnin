@@ -15,15 +15,20 @@ const log = eventLogger('media-job');
 const config = z
   .object({
     PROCESSING_ORIGIN: z.url(),
-    POD_CREDENTIAL: z.string().min(32),
+    POD_CREDENTIAL: z.string().min(32).optional(),
     CLAMD_PORT: z.coerce.number().int().positive().max(65535),
   })
   .safeParse(process.env);
 if (!config.success) throw new Error('Invalid media runtime');
 const settings = config.data;
 const endpoint = new URL(settings.PROCESSING_ORIGIN);
-if (endpoint.origin !== settings.PROCESSING_ORIGIN || endpoint.hostname !== '127.0.0.1')
-  throw new Error('Expected local Processing API');
+const local = process.env['NODE_ENV'] === 'test' && endpoint.hostname === '127.0.0.1';
+if (endpoint.origin !== settings.PROCESSING_ORIGIN || (!local && endpoint.protocol !== 'https:'))
+  throw new Error('Invalid Processing API origin');
+async function credential() {
+  if (local) return z.string().min(32).parse(settings.POD_CREDENTIAL);
+  return readFile('/var/run/elearn/token', 'utf8');
+}
 const controller = new AbortController();
 const signal = controller.signal;
 process.once('SIGTERM', () => controller.abort());
@@ -36,7 +41,7 @@ async function call(path: string, body: unknown, abort = signal): Promise<unknow
   const response = await fetch(endpoint.origin + '/internal/v1/jobs/' + path, {
     method: path.endsWith('/heartbeat') ? 'PUT' : 'POST',
     headers: {
-      Authorization: 'Bearer ' + settings.POD_CREDENTIAL,
+      Authorization: 'Bearer ' + (await credential()),
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(body),
@@ -214,17 +219,21 @@ async function processVideo(run: Run) {
 async function main() {
   const broker = new Broker(process.env, log);
   let source: Grant | undefined;
-  const result = await consumeOne(broker, async (command, abort) => {
-    const { jobId, commandId, videoId, generation, profileVersion } = command;
-    const response = await call(
-      jobId + '/claim',
-      { commandId, videoId, generation, profileVersion },
-      abort,
-    );
-    if (z.object({ decision: z.literal('ACCEPTED') }).safeParse(response).success)
-      source = z.object({ source: sourceGrant }).parse(response).source;
-    return response;
-  }).finally(() => broker.close());
+  const result = await consumeOne(
+    broker,
+    async (command, abort) => {
+      const { jobId, commandId, videoId, generation, profileVersion } = command;
+      const response = await call(
+        jobId + '/claim',
+        { commandId, videoId, generation, profileVersion },
+        abort,
+      );
+      if (z.object({ decision: z.literal('ACCEPTED') }).safeParse(response).success)
+        source = z.object({ source: sourceGrant }).parse(response).source;
+      return response;
+    },
+    10000,
+  ).finally(() => broker.close());
   if (typeof result === 'string') {
     if (result === 'UNRESOLVED') process.exitCode = 1;
     return;

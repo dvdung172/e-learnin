@@ -101,7 +101,14 @@ export async function fixture(t) {
   const queue = await startBroker(t);
   const owner = worker();
   const credential = random();
-  processing = processingApi({ db, store, owner }, digest(credential));
+  processing = processingApi({
+    db,
+    store,
+    authenticate: async (token) => {
+      assert.equal(digest(token) === digest(credential), true);
+      return owner;
+    },
+  });
   const internal = await processing.listen({ host: '127.0.0.1', port: 0 });
   const { media, config } = settings(env, appConfig, store);
   api = await createApi(config);

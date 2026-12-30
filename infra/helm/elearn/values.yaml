@@ -1,0 +1,48 @@
+environment: local
+images:
+  api: elearn/api:t9
+  processing-api: elearn/processing-api:t9
+  background: elearn/background:t9
+  media-job: elearn/media-job:t9
+  web: elearn/web:t9
+  scanner: elearn/scanner:t9
+services:
+  web:
+    port: 8080
+    uid: 101
+    memory: 64Mi
+  api:
+    port: 3000
+    uid: 1000
+    memory: 384Mi
+  processing-api:
+    port: 8443
+    uid: 1000
+    memory: 512Mi
+  background:
+    port: 8080
+    uid: 1000
+    memory: 256Mi
+media:
+  maxJobs: 1
+  signaturesClaim: clamav-signatures
+  brokerCIDR: 192.0.2.1/32
+  outputCIDRs: []
+config:
+  api:
+    API_HOST: 0.0.0.0
+    API_PORT: '3000'
+    AUTH_ENABLED: 'false'
+    VIDEO_ENABLED: 'false'
+  background: {}
+  processing-api: {}
+  media-job:
+    CLAMD_PORT: '3310'
+secrets:
+  api: elearn-api
+  processing-api: elearn-processing
+  background: elearn-background
+  media-job: elearn-consumer
+  metrics: elearn-metrics
+  tls: elearn-processing-tls
+  trust: elearn-trust
