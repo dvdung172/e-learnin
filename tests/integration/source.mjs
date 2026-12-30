@@ -62,6 +62,7 @@ async function video(db, { owner, courseId, version, section, lesson }) {
 export async function source(db) {
   const context = await course(db);
   const { owner, courseId, version } = context;
+  await db.insertInto('user_roles').values({ user_id: owner, role_code: 'INSTRUCTOR' }).execute();
   const { videoId, profileVersion } = await video(db, context);
   const uploadSessionId = randomUUID();
   const correlationId = randomUUID();

@@ -24,6 +24,7 @@ const problems = {
   IDP_UNAVAILABLE: [503, 'Service Unavailable', 'The identity provider is unavailable.'],
   INVALID_REQUEST: [400, 'Bad Request', 'The request does not match the API contract.'],
   SESSION_EXPIRED: [401, 'Unauthorized', 'An active session is required.'],
+  NO_ACCESS: [403, 'Forbidden', 'Playback access is denied.'],
   FORBIDDEN: [403, 'Forbidden', 'Access to this resource is denied.'],
   NOT_FOUND: [404, 'Not Found', 'The requested resource was not found.'],
   PAYLOAD_TOO_LARGE: [413, 'Payload Too Large', 'The request body exceeds the size limit.'],

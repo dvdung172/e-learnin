@@ -6,7 +6,63 @@ import { sql } from 'kysely';
 
 type Source = ReturnType<typeof verifiedSource.parse>;
 
+export class SourceAccessDenied extends Error {
+  constructor() {
+    super('Source upload access denied');
+  }
+}
+
+async function lockSourceAccess(trx: Transaction<DB>, event: Source) {
+  const session = await trx
+    .selectFrom('upload_sessions')
+    .select(['initiated_by', 'version_id', 'state'])
+    .where('id', '=', event.uploadSessionId)
+    .where('video_id', '=', event.videoId)
+    .executeTakeFirst();
+  if (!session) throw new SourceAccessDenied();
+  if (session.state === 'VERIFIED') return session;
+  const instructor = await trx
+    .selectFrom('users as actor')
+    .innerJoin('user_roles as role', 'role.user_id', 'actor.id')
+    .select('actor.id')
+    .where('actor.id', '=', session.initiated_by)
+    .where('actor.status', '=', 'ACTIVE')
+    .where('role.role_code', '=', 'INSTRUCTOR')
+    .forShare()
+    .executeTakeFirst();
+  if (!instructor) throw new SourceAccessDenied();
+  const course = await trx
+    .selectFrom('courses')
+    .select('id')
+    .where('id', '=', event.courseId)
+    .where('owner_id', '=', instructor.id)
+    .where('blocked_at', 'is', null)
+    .forShare()
+    .executeTakeFirst();
+  if (!course) throw new SourceAccessDenied();
+  const version = await trx
+    .selectFrom('course_versions')
+    .select('id')
+    .where('id', '=', session.version_id)
+    .where('course_id', '=', course.id)
+    .where('state', '=', 'DRAFT')
+    .forShare()
+    .executeTakeFirst();
+  if (!version) throw new SourceAccessDenied();
+  const lesson = await trx
+    .selectFrom('lesson_versions')
+    .select('lesson_id')
+    .where('version_id', '=', version.id)
+    .where('course_id', '=', course.id)
+    .where('video_id', '=', event.videoId)
+    .forShare()
+    .executeTakeFirst();
+  if (!lesson) throw new SourceAccessDenied();
+  return session;
+}
+
 async function verify(trx: Transaction<DB>, event: Source) {
+  const session = await lockSourceAccess(trx, event);
   const row = await trx
     .selectFrom('videos as v')
     .innerJoin('lessons as l', 'l.id', 'v.lesson_id')
@@ -24,6 +80,8 @@ async function verify(trx: Transaction<DB>, event: Source) {
     .whereRef('c.owner_id', '=', 'v.created_by')
     .whereRef('c.owner_id', '=', 'u.initiated_by')
     .where('u.id', '=', event.uploadSessionId)
+    .where('u.initiated_by', '=', session.initiated_by)
+    .where('u.version_id', '=', session.version_id)
     .where('u.object_key', '=', event.objectKey)
     .where('u.bucket', '=', event.bucket)
     .where('u.size_bytes', '=', String(event.fileSize))
@@ -32,7 +90,9 @@ async function verify(trx: Transaction<DB>, event: Source) {
     .where('lv.video_id', '=', event.videoId)
     .where('v.cleanup', '=', 'LIVE')
     .forUpdate(['v', 'u'])
-    .executeTakeFirstOrThrow();
+    .executeTakeFirst();
+  if (!row || (session.state === 'VERIFIED' && row.uploadState !== 'VERIFIED'))
+    throw new SourceAccessDenied();
   return row;
 }
 

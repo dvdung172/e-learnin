@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import pino from 'pino';
 import { createApi } from '../dist/app.js';
+import { accessPath } from '../dist/video/playback-access.js';
 import { readApiConfig } from '../dist/config.js';
 
 const defaults = { API_DB_PASSWORD: 'local-test', API_DB_PORT: '1', API_LOG_LEVEL: 'silent' };
@@ -126,6 +127,11 @@ await test('publishes Swagger UI and OpenAPI for implemented operations', async 
     '/health/live',
     '/health/ready',
   ]);
+  const playback = spec.paths['/api/v1/lessons/{id}/playback'].post;
+  assert.match(playback.responses['403'].description, /NO_ACCESS/);
+  assert.match(playback.responses['401'].description, /SESSION_EXPIRED/);
+  const status = spec.paths['/api/v1/videos/{id}/status'].get;
+  assert.match(status.responses['404'].description, /VIDEO_NOT_FOUND/);
   const operation = spec.paths['/api/v1/me'].get;
   assert.deepEqual(operation.security, [{ session: [] }]);
   assert(operation.responses['401'].content['application/problem+json']);
@@ -255,4 +261,24 @@ await test('role guard enforces membership and requires MFA for administrator ac
     }
     assert.equal(await guard.canActivate(context), true);
   }
+});
+
+await test('video access separates learning, review, ownership and operations for combined roles', () => {
+  const administrator = new Set(['ADMIN']);
+  const instructor = new Set(['ADMIN', 'INSTRUCTOR']);
+  const reviewer = new Set(['OPERATOR', 'REVIEWER']);
+  const learner = new Set(['STUDENT', 'INSTRUCTOR']);
+  for (const mode of ['STATUS', 'PREVIEW', 'LEARN']) {
+    assert.equal(accessPath(administrator, mode, true), undefined);
+    assert.equal(accessPath(new Set(), mode, false), undefined);
+    assert.equal(accessPath(instructor, mode, false), undefined);
+  }
+  assert.equal(accessPath(instructor, 'LEARN', true), undefined);
+  assert.equal(accessPath(instructor, 'PREVIEW', true), 'owner');
+  assert.equal(accessPath(reviewer, 'STATUS', false), 'operator');
+  assert.equal(accessPath(reviewer, 'PREVIEW', false), 'reviewer');
+  assert.equal(accessPath(reviewer, 'PREVIEW', true), undefined);
+  assert.equal(accessPath(reviewer, 'LEARN', false), undefined);
+  assert.equal(accessPath(learner, 'LEARN', true), 'student');
+  assert.equal(accessPath(learner, 'STATUS', true), 'owner');
 });

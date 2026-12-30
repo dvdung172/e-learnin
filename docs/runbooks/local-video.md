@@ -1,5 +1,7 @@
 # Task 8 · Kiểm thử video riêng tư
 
+Xem [ma trận quyền theo đối tượng](local-object-access.md) để thử các trường hợp đổi chủ, mất quyền và sai phiên bản.
+
 ## Chạy thử
 
 Dùng Node và pnpm của workspace, Docker, Chrome, FFmpeg có libx264 và ffprobe trên PATH. Chừa cổng loopback 25183 và đủ bộ nhớ cho Docker, riêng ClamAV có giới hạn 3 GiB. Trên ARM cần hỗ trợ chạy image amd64. Từ thư mục gốc chạy `pnpm install --frozen-lockfile`, sau đó `pnpm video:test`. Chỉ chạy một phiên cùng lúc.

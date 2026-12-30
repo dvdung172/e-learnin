@@ -7,7 +7,7 @@ export const correlationHeader = {
   },
 };
 
-export function ApiError(status: number, description: string): MethodDecorator {
+export function ApiError(status: number, description: string): MethodDecorator & ClassDecorator {
   return ApiResponse({
     status,
     description,

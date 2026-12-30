@@ -8,6 +8,7 @@ import type { Storage } from '@elearn/video';
 import type { Kysely, Transaction } from 'kysely';
 import { z } from 'zod';
 import { ApiProblem } from '../http/problem.ts';
+import { lockDraft, lockUpload } from './upload-access.ts';
 
 type Upload = z.infer<typeof uploadBody>;
 
@@ -32,22 +33,10 @@ const ticket = z.object({
 export const partCount = (size: number): number => Math.ceil(size / profile.partBytes);
 
 async function eligible(trx: Transaction<DB>, actor: string, input: Start) {
-  const draft = await trx
-    .selectFrom('course_versions as cv')
-    .innerJoin('courses as c', 'cv.course_id', 'c.id')
-    .innerJoin('lesson_versions as lv', 'lv.version_id', 'cv.id')
-    .select(['cv.lock_version', 'lv.video_id'])
-    .where('lv.lesson_id', '=', input.body.lessonId)
-    .where('cv.id', '=', input.body.versionId)
-    .where('cv.state', '=', 'DRAFT')
-    .where('c.owner_id', '=', actor)
-    .where('c.blocked_at', 'is', null)
-    .forUpdate()
-    .executeTakeFirst();
-  if (!draft) throw new ApiProblem('FORBIDDEN');
-  if (input.etag !== '"' + draft.lock_version + '"') throw new ApiProblem('STALE_VERSION');
-  if (draft.video_id) throw new ApiProblem('VIDEO_EXISTS');
-  return Number(draft.lock_version) + 1;
+  const draft = await lockDraft(trx, actor, input.body);
+  if (input.etag !== '"' + draft.lockVersion + '"') throw new ApiProblem('STALE_VERSION');
+  if (draft.videoId) throw new ApiProblem('VIDEO_EXISTS');
+  return Number(draft.lockVersion) + 1;
 }
 
 type Source = {
@@ -162,7 +151,21 @@ async function replay(ctx: Context, input: Start): Promise<Ticket | undefined> {
   if (row.body_digest !== digest(JSON.stringify(input.body)))
     throw new ApiProblem('IDEMPOTENCY_CONFLICT');
   if (row.expires_at <= new Date() || !row.result_ref) throw new ApiProblem('UPLOAD_EXPIRED');
-  return ticket.parse(JSON.parse(row.result_ref));
+  const result = ticket.parse(JSON.parse(row.result_ref));
+  await ctx.db.transaction().execute((trx) =>
+    lockUpload(
+      trx,
+      ctx.actor,
+      {
+        videoId: result.videoId,
+        sessionId: result.sessionId,
+        sha256: input.body.sha256,
+        bucket: ctx.store.source,
+      },
+      input.body,
+    ),
+  );
+  return result;
 }
 
 export async function startUpload(ctx: Context, input: Start): Promise<Ticket> {

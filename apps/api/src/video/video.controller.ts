@@ -20,6 +20,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ApiDatabase } from '../database.ts';
 import { apiConfigToken } from '../config.ts';
 import type { ApiConfig } from '../config.ts';
+import { ApiError } from '../http/openapi.ts';
 import { ApiProblem } from '../http/problem.ts';
 import { SessionGuard, RequireRoles } from '../identity/session-guard.ts';
 import { sessionCookie, requireCsrf } from '../identity/auth/secrets.ts';
@@ -47,6 +48,7 @@ function schema(body: z.ZodType): MethodDecorator {
 @Controller()
 @ApiCookieAuth('session')
 @ApiTags('video')
+@ApiError(401, 'SESSION_EXPIRED: an active account and session are required.')
 export class VideoController implements OnModuleDestroy {
   private readonly store: Storage | null;
   constructor(
@@ -66,6 +68,7 @@ export class VideoController implements OnModuleDestroy {
   }
   @Post('videos/upload-session')
   @RequireRoles('INSTRUCTOR')
+  @ApiError(403, 'FORBIDDEN: requires an active instructor who owns the editable draft.')
   @ApiHeader({ name: 'If-Match' })
   @ApiHeader({ name: 'Idempotency-Key' })
   @schema(uploadBody)
@@ -82,9 +85,11 @@ export class VideoController implements OnModuleDestroy {
     });
   }
   @Post('videos/:id/parts/sign')
+  @ApiError(404, 'VIDEO_NOT_FOUND: no accessible upload for this video and session.')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   @RequireRoles('INSTRUCTOR')
+  @ApiError(403, 'FORBIDDEN: requires an active instructor who owns the editable draft.')
   @schema(signBody)
   async parts(
     @Req() req: Request,
@@ -94,8 +99,10 @@ export class VideoController implements OnModuleDestroy {
     return sign(this.context(req), parse(z.uuid(), id), parse(signBody, body));
   }
   @Post('videos/:id/complete')
+  @ApiError(404, 'VIDEO_NOT_FOUND: no accessible upload for this video and session.')
   @HttpCode(202)
   @RequireRoles('INSTRUCTOR')
+  @ApiError(403, 'FORBIDDEN: requires an active instructor who owns the editable draft.')
   @ApiHeader({ name: 'Idempotency-Key' })
   @schema(completeBody)
   async finish(
@@ -106,12 +113,18 @@ export class VideoController implements OnModuleDestroy {
     return complete(this.context(req), parse(z.uuid(), id), parse(completeBody, body), key(req));
   }
   @Get('videos/:id/status')
+  @ApiError(404, 'VIDEO_NOT_FOUND: requires the instructor owner, assigned reviewer or operator.')
   @Header('Cache-Control', 'no-store')
   @UseGuards(SessionGuard)
   async read(@Req() req: Request, @Param('id') id: string): Promise<Record<string, unknown>> {
     return status(this.database.client, req.profile, parse(z.uuid(), id));
   }
   @Post('lessons/:id/playback')
+  @ApiError(
+    403,
+    'NO_ACCESS: requires enrollment for learning or ownership or assignment for preview.',
+  )
+  @ApiError(409, 'NOT_READY or IDEMPOTENCY_CONFLICT.')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   @UseGuards(SessionGuard)

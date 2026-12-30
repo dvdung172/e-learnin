@@ -17,6 +17,8 @@ Khi triển khai một dịch vụ cần người trực xử lý lỗi, lập r
 
 [Khởi động và kiểm tra API cục bộ](local-api.md).
 
+[S2-04 · Quyền tải lên, xem trạng thái và phát video](local-object-access.md).
+
 [Đăng nhập và đăng xuất qua Keycloak](local-authentication.md).
 
 [Khôi phục mật khẩu, thu hồi phiên và MFA](local-recovery.md).

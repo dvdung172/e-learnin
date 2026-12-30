@@ -8,6 +8,8 @@ import { createApi } from '../dist/app.js';
 import { readApiConfig } from '../dist/config.js';
 import { ApiDatabase } from '../dist/database.js';
 import { SessionStore } from '../dist/identity/auth/session-store.js';
+import { checkVideoAccess } from './video-access.mjs';
+import { checkUploadAccess } from './upload-access.mjs';
 import { checkRegistration } from './registration.mjs';
 import { checkGracefulShutdown } from './server-process.mjs';
 
@@ -48,6 +50,52 @@ async function rejectInactiveSessions(server, pool, { active, locked, future }) 
   }
 }
 
+async function checkProfile(server, pool) {
+  const active = await user(pool);
+  const locked = await user(pool, 'LOCKED');
+  await pool.query("INSERT INTO elearn.user_roles VALUES ($1,'STUDENT'),($2,'ADMIN')", [
+    active,
+    locked,
+  ]);
+  const future = new Date(Date.now() + 60_000);
+  const token = await session(pool, active, future);
+  const response = await getProfile(server, token);
+  assert.equal(response.statusCode, 200, response.body);
+  assert.equal(response.headers['cache-control'], 'no-store');
+  assert.deepEqual(response.json(), {
+    id: active,
+    displayName: 'Local User',
+    email: 'local@example.invalid',
+    roles: ['STUDENT'],
+  });
+
+  await rejectInactiveSessions(server, pool, { active, locked, future });
+}
+
+async function checkLockedIdentity(app, server, pool) {
+  const store = app.get(SessionStore);
+  const identity = {
+    subject: randomUUID(),
+    sid: randomUUID(),
+    issuedAt: Math.floor(Date.now() / 1000),
+    email: 'locked@example.invalid',
+    displayName: 'Lock Test',
+    mfa: false,
+    refresh: randomUUID(),
+    refreshExpiresIn: 900,
+  };
+  const settings = {
+    issuer: 'https://issuer.example.invalid',
+    sealingKey: randomBytes(32).toString('hex'),
+    sessionSeconds: 900,
+  };
+  const initial = await store.create(identity, settings);
+  assert.equal((await getProfile(server, initial.token)).statusCode, 200);
+  await pool.query("UPDATE elearn.users SET status='LOCKED' WHERE subject=$1", [identity.subject]);
+  assert.equal((await getProfile(server, initial.token)).statusCode, 401);
+  await assert.rejects(store.create(identity, settings), { code: 'ACCOUNT_LOCKED' });
+}
+
 await test(
   'checks PostgreSQL readiness, active sessions and role projections',
   { timeout: 150_000 },
@@ -69,57 +117,22 @@ await test(
     const server = app.getHttpAdapter().getInstance();
 
     assert.equal((await server.inject('/health/ready')).statusCode, 200);
-    const active = await user(pool);
-    const locked = await user(pool, 'LOCKED');
-    await pool.query("INSERT INTO elearn.user_roles VALUES ($1,'STUDENT'),($2,'ADMIN')", [
-      active,
-      locked,
-    ]);
-    const future = new Date(Date.now() + 60_000);
-    const token = await session(pool, active, future);
-    const response = await getProfile(server, token);
-    assert.equal(response.statusCode, 200, response.body);
-    assert.equal(response.headers['cache-control'], 'no-store');
-    assert.deepEqual(response.json(), {
-      id: active,
-      displayName: 'Local User',
-      email: 'local@example.invalid',
-      roles: ['STUDENT'],
-    });
-
-    await rejectInactiveSessions(server, pool, { active, locked, future });
-
-    await t.test('locked identities lose access and cannot obtain a new session', async () => {
-      const store = app.get(SessionStore);
-      const identity = {
-        subject: randomUUID(),
-        sid: randomUUID(),
-        issuedAt: Math.floor(Date.now() / 1000),
-        email: 'locked@example.invalid',
-        displayName: 'Lock Test',
-        mfa: false,
-        refresh: randomUUID(),
-        refreshExpiresIn: 900,
-      };
-      const settings = {
-        issuer: 'https://issuer.example.invalid',
-        sealingKey: randomBytes(32).toString('hex'),
-        sessionSeconds: 900,
-      };
-      const initial = await store.create(identity, settings);
-      assert.equal((await getProfile(server, initial.token)).statusCode, 200);
-      await pool.query("UPDATE elearn.users SET status='LOCKED' WHERE subject=$1", [
-        identity.subject,
-      ]);
-      assert.equal((await getProfile(server, initial.token)).statusCode, 401);
-      await assert.rejects(store.create(identity, settings), { code: 'ACCOUNT_LOCKED' });
-    });
+    await checkProfile(server, pool);
+    await t.test('locked identities lose access and cannot obtain a new session', () =>
+      checkLockedIdentity(app, server, pool),
+    );
 
     await t.test(
       'registration requires verified email, binds a one-time callback and grants STUDENT once',
       (child) => checkRegistration(child, admin, appConfig),
     );
 
+    await t.test('upload object access', (child) =>
+      checkUploadAccess(child, app.get(ApiDatabase).client),
+    );
+    await t.test('playback and status object access', (child) =>
+      checkVideoAccess(child, admin, appConfig),
+    );
     app.get(ApiDatabase).beforeApplicationShutdown();
     assert.equal((await server.inject('/health/ready')).statusCode, 503);
     assert.equal((await server.inject('/health/live')).statusCode, 200);
