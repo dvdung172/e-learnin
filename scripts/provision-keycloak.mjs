@@ -128,6 +128,7 @@ export async function provisionLocalRealm(env) {
   const admin = administrator(config.base, await adminToken(config));
   await ensureRealm(admin, config);
   await ensureFixture(admin, config.testPassword);
+  return admin;
 }
 
 if (import.meta.main) {

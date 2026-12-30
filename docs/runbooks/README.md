@@ -28,3 +28,5 @@ Khi triển khai một dịch vụ cần người trực xử lý lỗi, lập r
 [Task 9 · Docker, Helm, k3d và KEDA](local-kubernetes.md).
 
 [Task 10 · CI và xử lý lỗi Sprint 1](ci.md).
+
+[S2-01 · SMTP thử nghiệm cho Keycloak với Mailpit](local-mailpit.md).

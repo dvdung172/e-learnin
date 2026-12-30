@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
@@ -15,7 +16,7 @@ function secret() {
 async function reservePorts() {
   const listeners = [];
   try {
-    for (let index = 0; index < 5; index++) {
+    for (let index = 0; index < 7; index++) {
       const server = createServer().listen(0, loopback);
       listeners.push(server);
       await once(server, 'listening');
@@ -26,8 +27,11 @@ async function reservePorts() {
   }
 }
 
-function linuxOverride(databasePort, issuerPort, managementPort) {
+function linuxOverride(databasePort, issuerPort, managementPort, smtpPort) {
   return `services:
+  mailpit:
+    ports:
+      - '127.0.0.1:${smtpPort}:1025'
   keycloak:
     networks: !reset []
     ports: !reset []
@@ -62,7 +66,7 @@ function run(command, args, env, input) {
 }
 
 async function configuration() {
-  const [postgres, keycloak, api, web, management] = await reservePorts();
+  const [postgres, keycloak, api, web, management, http, smtp] = await reservePorts();
   const origin = 'http://127.0.0.1:' + web;
   const issuer = 'http://127.0.0.1:' + keycloak + '/realms/elearn';
   const host = linux ? loopback : 'host.docker.internal';
@@ -96,20 +100,50 @@ async function configuration() {
     AUTH_SEALING_KEY: secret(),
     WEB_UPLOAD_ORIGIN: '',
   };
-  return { system, database, realm, env, management };
+  return { system, database, realm, env, ports: { management, http, smtp } };
+}
+
+async function verifySmtp(admin, ports) {
+  const recipient = 'smtp-test@example.invalid';
+  const users = await admin('/master/users?username=elearn_local_admin&exact=true');
+  assert.equal(users.status, 200);
+  const [user] = await users.json();
+  const updated = await admin('/master/users/' + user.id, 'PUT', { email: recipient });
+  assert.equal(updated.status, 204);
+
+  const smtpServer = {
+    host: linux ? loopback : 'mailpit',
+    port: linux ? ports.smtp : '1025',
+    from: 'keycloak@example.invalid',
+  };
+  const configured = await admin('/elearn', 'PUT', { smtpServer });
+  assert.equal(configured.status, 204);
+  const sent = await admin('/elearn/testSMTPConnection', 'POST', smtpServer);
+  assert.equal(sent.status, 204, 'Keycloak SMTP test failed');
+  const response = await fetch('http://127.0.0.1:' + ports.http + '/api/v1/messages', {
+    redirect: 'error',
+    signal: AbortSignal.timeout(5000),
+  });
+  assert.equal(response.status, 200);
+  const { messages } = await response.json();
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].From.Address, smtpServer.from);
+  assert.equal(messages[0].To[0].Address, recipient);
+  process.stdout.write('Mailpit received the Keycloak SMTP test message.\n');
 }
 
 async function verify() {
-  const { system, database, realm, env, management } = await configuration();
+  const { system, database, realm, env, ports } = await configuration();
   run('pnpm', ['build'], { ...system, AUTH_ISSUER: env.AUTH_ISSUER, WEB_UPLOAD_ORIGIN: '' });
-  const compose = composeRunner(system, database, realm, management);
+  const compose = composeRunner(system, database, realm, ports);
   try {
-    compose('up', '-d', '--wait', '--wait-timeout', '240', 'postgres', 'keycloak');
+    compose('up', '-d', '--wait', '--wait-timeout', '240', 'postgres', 'keycloak', 'mailpit');
     run(process.execPath, ['packages/persistence/src/cli.ts', 'migrate'], {
       ...system,
       ...database,
     });
-    await provisionLocalRealm(realm);
+    const admin = await provisionLocalRealm(realm);
+    await verifySmtp(admin, ports);
     for (const file of [
       'tests/ci-auth-http.test.mjs',
       'apps/api/test/keycloak.integration.mjs',
@@ -122,19 +156,35 @@ async function verify() {
   }
 }
 
-function composeRunner(system, database, realm, management) {
+function composeRunner(system, database, realm, ports) {
   const env = {
     ...system,
     ...database,
+    LOCAL_MAILPIT_HTTP_PORT: ports.http,
     LOCAL_KEYCLOAK_PORT: realm.LOCAL_KEYCLOAK_PORT,
     LOCAL_KEYCLOAK_ADMIN_PASSWORD: realm.LOCAL_KEYCLOAK_ADMIN_PASSWORD,
     LOCAL_KEYCLOAK_DB_PASSWORD: secret(),
     LOCAL_RABBITMQ_PASSWORD: secret(),
   };
-  const args = ['compose', '-p', project, '--env-file', '/dev/null', '-f', 'compose.yaml'];
+  const args = [
+    'compose',
+    '-p',
+    project,
+    '--env-file',
+    '/dev/null',
+    '-f',
+    'compose.yaml',
+    '-f',
+    'compose.mailpit.yaml',
+  ];
   if (linux) args.push('-f', '-');
   const input = linux
-    ? linuxOverride(database.LOCAL_POSTGRES_PORT, realm.LOCAL_KEYCLOAK_PORT, management)
+    ? linuxOverride(
+        database.LOCAL_POSTGRES_PORT,
+        realm.LOCAL_KEYCLOAK_PORT,
+        ports.management,
+        ports.smtp,
+      )
     : undefined;
   return (...action) => run('docker', [...args, ...action], env, input);
 }

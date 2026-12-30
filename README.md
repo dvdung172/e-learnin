@@ -70,3 +70,7 @@ Dùng `pnpm container:build` để tạo image và `pnpm cluster:check` để ki
 ## CI và bàn giao Sprint 1
 
 Xem [các bước kiểm tra và xử lý lỗi CI](docs/runbooks/ci.md) và [bàn giao Sprint 1](docs/sprint-1-handover.md) để đối chiếu kết quả local với các bước còn chờ trên PR.
+
+## Sprint 2
+
+Xem [chuẩn bị dữ liệu và ma trận API](docs/sprint-2-readiness.md) cùng [hướng dẫn Mailpit](docs/runbooks/local-mailpit.md). Chạy `pnpm db:test` để thử fixture trên PostgreSQL tạm và `pnpm ci:auth` để kiểm tra đường gửi SMTP từ Keycloak.
