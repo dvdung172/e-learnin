@@ -25,10 +25,15 @@ async function readMailbox(path) {
   return response.json();
 }
 
-async function verificationMail(issuer, previousId) {
+export async function verificationMail(issuer, previousId, recipient = email, reset = false) {
   for (let attempt = 0; attempt < 20; attempt++) {
     const { messages } = await readMailbox('messages');
-    const message = messages.find((item) => item.ID !== previousId && item.To[0].Address === email);
+    const message = messages.find(
+      (item) =>
+        item.ID !== previousId &&
+        item.To[0].Address === recipient &&
+        (!reset || /reset/i.test(item.Subject)),
+    );
     if (message) {
       const { Text } = await readMailbox('message/' + encodeURIComponent(message.ID));
       const link = URL.parse(Text.match(/https?:\/\/\S+/)?.[0]);
@@ -102,54 +107,55 @@ async function checkDuplicate(browser, web, issuer) {
   await assertAnonymous(duplicate, web);
 }
 
-await test(
-  'registration requires fresh email verification and grants only STUDENT',
-  { timeout: 90000 },
-  async (t) => {
-    const { browser, web, issuer } = await startAuthBrowser(t);
-    const page = await newPage(browser);
-    let stage = 'registration form';
-    try {
-      await startRegistration(page, web, issuer);
-      await page.locator('#email').fill('missing-domain');
-      await page.locator('#kc-register-form [type="submit"]').click();
-      await page
-        .locator('#email:invalid, #email[aria-invalid="true"], #input-error-email')
-        .first()
-        .waitFor();
-      await assertAnonymous(page, web);
-      await page.locator('#email').fill(email);
-      stage = 'email verification required';
-      await page.locator('#kc-register-form [type="submit"]').click();
-      const first = await verificationMail(issuer);
-      await assertAnonymous(page, web);
+if (import.meta.main)
+  await test(
+    'registration requires fresh email verification and grants only STUDENT',
+    { timeout: 90000 },
+    async (t) => {
+      const { browser, web, issuer } = await startAuthBrowser(t);
+      const page = await newPage(browser);
+      let stage = 'registration form';
+      try {
+        await startRegistration(page, web, issuer);
+        await page.locator('#email').fill('missing-domain');
+        await page.locator('#kc-register-form [type="submit"]').click();
+        await page
+          .locator('#email:invalid, #email[aria-invalid="true"], #input-error-email')
+          .first()
+          .waitFor();
+        await assertAnonymous(page, web);
+        await page.locator('#email').fill(email);
+        stage = 'email verification required';
+        await page.locator('#kc-register-form [type="submit"]').click();
+        const first = await verificationMail(issuer);
+        await assertAnonymous(page, web);
 
-      stage = 'expired link';
-      await wait(resendCooldownMs + 1000);
-      await checkRejectedLink(browser, web, first.link, /expired/i);
+        stage = 'expired link';
+        await wait(resendCooldownMs + 1000);
+        await checkRejectedLink(browser, web, first.link, /expired/i);
 
-      stage = 'resend';
-      await page.getByRole('link', { name: /click here/i }).click();
-      const resent = await verificationMail(issuer, first.id);
-      assert(first.link !== resent.link);
-      await assertAnonymous(page, web);
+        stage = 'resend';
+        await page.getByRole('link', { name: /click here/i }).click();
+        const resent = await verificationMail(issuer, first.id);
+        assert(first.link !== resent.link);
+        await assertAnonymous(page, web);
 
-      stage = 'verified profile';
-      await verifyStudent(page, web, resent.link);
+        stage = 'verified profile';
+        await verifyStudent(page, web, resent.link);
 
-      stage = 'replay';
-      await checkRejectedLink(
-        browser,
-        web,
-        resent.link,
-        /verified already|already verified|already been used|invalid action/i,
-      );
+        stage = 'replay';
+        await checkRejectedLink(
+          browser,
+          web,
+          resent.link,
+          /verified already|already verified|already been used|invalid action/i,
+        );
 
-      stage = 'duplicate registration';
-      await checkDuplicate(browser, web, issuer);
-    } catch (error) {
-      const line = error.stack?.match(/registration\.integration\.mjs:(\d+)/)?.[1];
-      throw new Error(`Registration failed at ${stage} (${error.name}, line ${line})`);
-    }
-  },
-);
+        stage = 'duplicate registration';
+        await checkDuplicate(browser, web, issuer);
+      } catch (error) {
+        const line = error.stack?.match(/registration\.integration\.mjs:(\d+)/)?.[1];
+        throw new Error(`Registration failed at ${stage} (${error.name}, line ${line})`);
+      }
+    },
+  );

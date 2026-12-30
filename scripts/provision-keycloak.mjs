@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { createBrowserFlow } from './local-mfa.mjs';
 
 const file = new URL('../infra/keycloak/elearn-realm.json', import.meta.url);
 
@@ -38,6 +39,7 @@ function configuration(env) {
     adminPassword: env.LOCAL_KEYCLOAK_ADMIN_PASSWORD,
     testPassword: env.LOCAL_AUTH_TEST_PASSWORD,
     secret: env.AUTH_CLIENT_SECRET,
+    eventSecret: env.AUTH_EVENT_CLIENT_SECRET,
     callback: callback.href,
     backchannel: backchannel.href,
     webOrigin: web.origin,
@@ -74,23 +76,44 @@ function administrator(base, token) {
     });
 }
 
+function verifyRecovery(realm) {
+  if (
+    !realm.resetPasswordAllowed ||
+    !realm.eventsEnabled ||
+    !realm.enabledEventTypes?.includes('UPDATE_PASSWORD') ||
+    (realm.eventsExpiration > 0 && realm.eventsExpiration < 86400) ||
+    realm.browserFlow !== 'elearn-browser'
+  ) {
+    throw new Error(
+      'Review existing realm recovery and OTP settings in docs/runbooks/local-recovery.md.',
+    );
+  }
+}
+
+async function verifyExistingRealm(admin, config, realm) {
+  verifyRecovery(realm);
+  const result = await admin('/elearn/clients?clientId=elearn-bff');
+  if (!result.ok) throw new Error('Cannot verify the existing local client.');
+  const [client] = await result.json();
+  if (
+    !client?.redirectUris?.includes(config.callback) ||
+    client.attributes?.['backchannel.logout.url'] !== config.backchannel ||
+    client.attributes?.['pkce.code.challenge.method'] !== 'S256' ||
+    client.publicClient
+  ) {
+    throw new Error(
+      'Existing Keycloak client differs from local settings. Review the realm configuration.',
+    );
+  }
+}
+
 async function ensureRealm(admin, config) {
+  if (!config.eventSecret || config.eventSecret.length < 24 || config.secret === config.eventSecret)
+    throw new Error('Set a separate AUTH_EVENT_CLIENT_SECRET for the local event reader.');
   const realm = JSON.parse(await readFile(file, 'utf8'));
   const realmState = await admin('/elearn');
   if (realmState.ok) {
-    const result = await admin('/elearn/clients?clientId=elearn-bff');
-    if (!result.ok) throw new Error('Cannot verify the existing local client.');
-    const [client] = await result.json();
-    if (
-      !client?.redirectUris?.includes(config.callback) ||
-      client.attributes?.['backchannel.logout.url'] !== config.backchannel ||
-      client.attributes?.['pkce.code.challenge.method'] !== 'S256' ||
-      client.publicClient
-    ) {
-      throw new Error(
-        'Existing Keycloak client differs from local settings. Review the realm configuration.',
-      );
-    }
+    await verifyExistingRealm(admin, config, await realmState.json());
     return;
   }
   if (realmState.status !== 404) throw new Error('Cannot read the local Keycloak realm.');
@@ -102,6 +125,71 @@ async function ensureRealm(admin, config) {
   const created = await admin('', 'POST', realm);
   if (!created.ok)
     throw new Error('Local Keycloak realm creation failed with HTTP ' + created.status);
+  await createBrowserFlow(admin);
+}
+
+async function readLocal(admin, path) {
+  const response = await admin('/elearn/' + path);
+  if (!response.ok) throw new Error('Could not inspect local Keycloak event access.');
+  return response.json();
+}
+
+async function ensureEvents(admin, secret) {
+  const clientId = 'elearn-events';
+  const find = () => readLocal(admin, 'clients?clientId=' + clientId);
+  let [reader] = await find();
+  if (!reader) {
+    const created = await admin('/elearn/clients', 'POST', {
+      clientId,
+      secret,
+      protocol: 'openid-connect',
+      publicClient: false,
+      serviceAccountsEnabled: true,
+      directAccessGrantsEnabled: false,
+      standardFlowEnabled: false,
+      implicitFlowEnabled: false,
+      fullScopeAllowed: false,
+    });
+    if (!created.ok) throw new Error('Cannot create local event reader.');
+    [reader] = await find();
+  }
+  if (
+    !reader?.serviceAccountsEnabled ||
+    reader.publicClient ||
+    reader.fullScopeAllowed ||
+    reader.directAccessGrantsEnabled ||
+    reader.standardFlowEnabled ||
+    reader.implicitFlowEnabled
+  )
+    throw new Error('Local event reader differs from the restricted configuration.');
+  await grantEvents(admin, reader);
+}
+
+async function grantEvents(admin, reader) {
+  const scopes = await readLocal(admin, 'client-scopes');
+  const scope = scopes.find((item) => item.name === 'kc-admin-api');
+  if (!scope) throw new Error('Missing Keycloak admin API audience scope.');
+  const mapped = await admin(
+    '/elearn/clients/' + reader.id + '/default-client-scopes/' + scope.id,
+    'PUT',
+  );
+  if (!mapped.ok) throw new Error('Cannot configure event reader audience.');
+  const [management] = await readLocal(admin, 'clients?clientId=realm-management');
+  const role = await readLocal(admin, 'clients/' + management.id + '/roles/view-events');
+  const user = await readLocal(admin, 'clients/' + reader.id + '/service-account-user');
+  for (const path of [
+    'clients/' + reader.id + '/scope-mappings',
+    'users/' + user.id + '/role-mappings',
+  ]) {
+    const mapping = path + '/clients/' + management.id;
+    const assigned = await readLocal(admin, mapping);
+    if (assigned.some((item) => item.id !== role.id))
+      throw new Error('Unexpected event reader permissions.');
+    if (assigned.length === 0) {
+      const granted = await admin('/elearn/' + mapping, 'POST', [role]);
+      if (!granted.ok) throw new Error('Cannot grant read-only access to local events.');
+    }
+  }
 }
 
 async function ensureFixture(admin, password) {
@@ -124,10 +212,16 @@ async function ensureFixture(admin, password) {
   if (!created.ok) throw new Error('Local fixture creation failed with HTTP ' + created.status);
 }
 
+export async function localAdmin(env) {
+  const config = configuration(env);
+  return administrator(config.base, await adminToken(config));
+}
+
 export async function provisionLocalRealm(env) {
   const config = configuration(env);
   const admin = administrator(config.base, await adminToken(config));
   await ensureRealm(admin, config);
+  await ensureEvents(admin, config.eventSecret);
   await ensureFixture(admin, config.testPassword);
   return admin;
 }

@@ -27,10 +27,11 @@ export class ApiError extends UserError {
   }
 }
 
-function csrf(): string {
+function applyCsrf(path: string, headers: Headers): void {
+  if (['/auth/login', '/auth/register', '/auth/forgot-password'].includes(path)) return;
   const cookie = document.cookie.split('; ').find((value) => value.startsWith('elearn_csrf='));
-  if (!cookie) throw new ApiError(401);
-  return cookie.slice('elearn_csrf='.length);
+  if (cookie) headers.set('X-CSRF-Token', cookie.slice('elearn_csrf='.length));
+  else if (path !== '/auth/logout') throw new ApiError(401);
 }
 
 interface Options {
@@ -53,7 +54,7 @@ function optionsFor(path: string, options: Options): RequestInit {
     init.method = 'POST';
     init.body = JSON.stringify(options.body);
     headers.set('Content-Type', 'application/json');
-    if (path !== '/auth/login' && path !== '/auth/register') headers.set('X-CSRF-Token', csrf());
+    applyCsrf(path, headers);
   }
   if (options.idempotencyKey) headers.set('Idempotency-Key', options.idempotencyKey);
   if (options.version) headers.set('If-Match', options.version);

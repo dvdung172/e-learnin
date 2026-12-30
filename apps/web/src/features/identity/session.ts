@@ -34,12 +34,16 @@ export function login(returnTo: string, signal: AbortSignal): Promise<void> {
   return authorize('/auth/login', returnTo, signal);
 }
 
+export function forgotPassword(returnTo: string, signal: AbortSignal): Promise<void> {
+  return authorize('/auth/forgot-password', returnTo, signal);
+}
+
 export function register(_: void, signal: AbortSignal): Promise<void> {
   return authorize('/auth/register', registrationReturn, signal);
 }
 
 async function authorize(
-  path: '/auth/login' | '/auth/register',
+  path: '/auth/login' | '/auth/register' | '/auth/forgot-password',
   returnTo: string,
   signal: AbortSignal,
 ): Promise<void> {
@@ -50,6 +54,8 @@ async function authorize(
   const url = new URL(result.authorizationUrl);
   if (path === '/auth/register' && url.searchParams.getAll('prompt').join(' ') !== 'create')
     throw new UserError('Địa chỉ đăng ký không hợp lệ.');
+  if (path === '/auth/forgot-password' && url.searchParams.getAll('prompt').join(' ') !== 'login')
+    throw new UserError('Địa chỉ khôi phục mật khẩu không hợp lệ.');
   validateIssuer(url);
   if (!signal.aborted) location.assign(url.href);
 }

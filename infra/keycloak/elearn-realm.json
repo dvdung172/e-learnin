@@ -14,7 +14,10 @@
     "from": "keycloak@example.invalid"
   },
   "verifyEmail": true,
-  "resetPasswordAllowed": false,
+  "resetPasswordAllowed": true,
+  "eventsEnabled": true,
+  "eventsExpiration": 86400,
+  "enabledEventTypes": ["UPDATE_PASSWORD", "UPDATE_CREDENTIAL"],
   "bruteForceProtected": true,
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 1800,

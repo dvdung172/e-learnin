@@ -21,6 +21,7 @@ const claimsSchema = z.object({
   sub: identifier,
   sid: identifier,
   iat: z.number().int(),
+  auth_time: z.number().int().nonnegative().optional(),
   email: z.email().max(320),
   email_verified: z.literal(true),
   name: z.string().trim().min(1).max(160).optional(),
@@ -46,6 +47,7 @@ export interface LoginIdentity {
   subject: string;
   sid: string;
   issuedAt: number;
+  authenticatedAt: number | undefined;
   email: string;
   displayName: string;
   mfa: boolean;
@@ -53,7 +55,7 @@ export interface LoginIdentity {
   refreshExpiresIn: number;
 }
 
-export type AuthorizationIntent = 'login' | 'register';
+export type AuthorizationIntent = 'login' | 'register' | 'forgot-password';
 
 export interface FlowChecks {
   state: string;
@@ -116,7 +118,7 @@ export class Keycloak {
       redirect_uri: this.settings().callback,
       scope: 'openid profile email',
       response_type: 'code',
-      ...(intent === 'register' ? { prompt: 'create' } : {}),
+      prompt: intent === 'register' ? 'create' : 'login',
       state: flow.state,
       nonce: flow.nonce,
       code_challenge: await calculatePKCECodeChallenge(flow.verifier),
@@ -150,6 +152,7 @@ export class Keycloak {
       subject: profile.sub,
       sid: profile.sid,
       issuedAt: profile.iat,
+      authenticatedAt: profile.auth_time,
       email: profile.email,
       displayName: profile.name ?? profile.preferred_username ?? profile.email.slice(0, 160),
       mfa: profile.acr === '2',

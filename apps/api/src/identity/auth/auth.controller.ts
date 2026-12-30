@@ -19,6 +19,7 @@ import {
   ApiConsumes,
   ApiNoContentResponse,
   ApiOkResponse,
+  ApiOperation,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -106,6 +107,16 @@ export class AuthController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<{ authorizationUrl: string }> {
     return this.startAuthorization('login', body, request, reply);
+  }
+
+  @StartAuthorization('forgot-password')
+  @ApiOperation({ summary: 'Open Keycloak sign-in to select Forgot password.' })
+  forgotPassword(
+    @Body() body: unknown,
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<{ authorizationUrl: string }> {
+    return this.startAuthorization('forgot-password', body, request, reply);
   }
 
   @StartAuthorization('register')

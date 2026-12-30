@@ -8,6 +8,7 @@ import { digest } from '../../packages/video/dist/index.js';
 import { course, worker } from '../integration/source.mjs';
 import { startBroker } from '../integration/broker.mjs';
 import { processingApi } from '../../apps/processing-api/dist/index.js';
+import { PasswordEvents } from '../../apps/api/dist/identity/auth/password-events.js';
 import { createApi } from '../../apps/api/dist/app.js';
 import { readApiConfig } from '../../apps/api/dist/config.js';
 import { csrfFor } from '../../apps/api/dist/identity/auth/secrets.js';
@@ -44,6 +45,7 @@ function settings(env, appConfig, store) {
     AUTH_WEB_ORIGIN: origin,
     AUTH_ISSUER: 'http://127.0.0.1:8080/realms/test',
     AUTH_CLIENT_SECRET: random(),
+    AUTH_EVENT_CLIENT_SECRET: random(),
     AUTH_SEALING_KEY: random(),
     AUTH_CALLBACK_URL: 'http://127.0.0.1:3000/api/v1/auth/callback',
     MEDIA_PRIVATE_KEY_BASE64: Buffer.from(
@@ -52,7 +54,7 @@ function settings(env, appConfig, store) {
   });
   return { media, config };
 }
-async function instructor(db, page) {
+async function instructor(db, page, issuer) {
   const draft = await course(db);
   await db
     .insertInto('lesson_versions')
@@ -76,6 +78,16 @@ async function instructor(db, page) {
       user_id: draft.owner,
       token_hash: digest(token),
       oidc_sid: randomUUID(),
+      expires_at: new Date(Date.now() + 3600000),
+    })
+    .execute();
+  await db.updateTable('users').set({ issuer }).where('id', '=', draft.owner).execute();
+  await db
+    .insertInto('auth_session_credentials')
+    .values({
+      token_hash: digest(token),
+      sealed_refresh_token: random(),
+      mfa: false,
       expires_at: new Date(Date.now() + 3600000),
     })
     .execute();
@@ -112,9 +124,10 @@ export async function fixture(t) {
   const internal = await processing.listen({ host: '127.0.0.1', port: 0 });
   const { media, config } = settings(env, appConfig, store);
   api = await createApi(config);
+  t.mock.method(api.get(PasswordEvents), 'latest', async () => undefined);
   await api.listen(0, '127.0.0.1');
   const port = api.getHttpServer().address().port;
   const page = await openApp(t, { origin, port, storage: env.R2_ENDPOINT, media });
-  const draft = await instructor(db, page);
+  const draft = await instructor(db, page, config.auth.issuer);
   return { db, store, page, draft, queue, credential, internal, media };
 }

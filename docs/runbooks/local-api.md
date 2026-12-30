@@ -13,14 +13,15 @@ pnpm --filter @elearn/api start
 
 API lắng nghe tại `http://127.0.0.1:3000` theo mặc định. Các biến `API_DB_PORT` và `API_DB_PASSWORD` có thể thay cấu hình kết nối lấy từ `LOCAL_POSTGRES_PORT` và `LOCAL_APP_DB_PASSWORD`. Cấu hình thiếu hoặc không hợp lệ dừng tiến trình trước khi mở cổng. Giá trị cấu hình và thông tin kết nối được giữ ngoài log.
 
-| Endpoint                     | Hành vi                                                                                                               |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `GET /health/live`           | Báo tiến trình HTTP còn hoạt động                                                                                     |
-| `GET /health/ready`          | Kiểm kết nối PostgreSQL và dữ liệu vai trò sau migration. Trả 503 khi chưa sẵn sàng hoặc đang dừng.                   |
-| `POST /api/v1/auth/register` | Bắt đầu [đăng ký qua Keycloak](local-registration.md), trả 200 kèm authorizationUrl.                                  |
-| `GET /api/v1/me`             | Trả hồ sơ của chủ phiên hiện hành. Phiên thiếu, hết hạn, thu hồi hoặc thuộc tài khoản khóa trả `401 SESSION_EXPIRED`. |
-| `GET /docs`                  | Swagger UI khi bật `API_DOCS_ENABLED`                                                                                 |
-| `GET /docs/openapi.json`     | Tài liệu OpenAPI JSON khi bật Swagger                                                                                 |
+| Endpoint                            | Hành vi                                                                                                               |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `GET /health/live`                  | Báo tiến trình HTTP còn hoạt động                                                                                     |
+| `GET /health/ready`                 | Kiểm kết nối PostgreSQL và dữ liệu vai trò sau migration. Trả 503 khi chưa sẵn sàng hoặc đang dừng.                   |
+| `POST /api/v1/auth/register`        | Bắt đầu [đăng ký qua Keycloak](local-registration.md), trả 200 kèm authorizationUrl.                                  |
+| `POST /api/v1/auth/forgot-password` | Bắt đầu [khôi phục mật khẩu](local-recovery.md), trả 200 kèm authorizationUrl.                                        |
+| `GET /api/v1/me`                    | Trả hồ sơ của chủ phiên hiện hành. Phiên thiếu, hết hạn, thu hồi hoặc thuộc tài khoản khóa trả `401 SESSION_EXPIRED`. |
+| `GET /docs`                         | Swagger UI khi bật `API_DOCS_ENABLED`                                                                                 |
+| `GET /docs/openapi.json`            | Tài liệu OpenAPI JSON khi bật Swagger                                                                                 |
 
 `/me` đọc cookie `elearn_session`, nhận mã phiên 32 byte mã hóa base64url và tìm hash trong `app_sessions`. Xem [xác thực qua Keycloak](local-authentication.md) để cấp phiên và cookie. Test tích hợp cấp dữ liệu phiên tổng hợp trực tiếp trong PostgreSQL tạm.
 

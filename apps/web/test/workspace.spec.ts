@@ -81,6 +81,18 @@ test('invalid profile is rejected and retried without exposing stale data', asyn
   await page.getByLabel('Mã video').fill(videoId);
   await page.getByRole('button', { name: 'Tra cứu' }).click();
   await expect(page.getByRole('button', { name: 'Đăng nhập' })).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('Đăng nhập lại');
+  await expect(page.getByRole('navigation')).toHaveCount(0);
+  await page.route('**/api/v1/auth/login', (route) => {
+    expect(route.request().postDataJSON()).toEqual({ returnTo: '/status?videoId=' + videoId });
+    return route.fulfill({ status: 429 });
+  });
+  await page.getByRole('button', { name: 'Đăng nhập lại' }).click();
+  await expect(page.getByText(/Quá nhiều yêu cầu/)).toBeVisible();
+  await signIn(page, 'STUDENT');
+  await page.reload();
+  await expect(page.getByRole('heading')).toContainText('không có quyền');
+  await expect(page.getByLabel('Mã video')).toHaveCount(0);
 });
 
 async function uploadRoutes(page: Page, source: Buffer): Promise<void> {
@@ -265,4 +277,22 @@ test('registration completion requires a session and ordinary visits skip regist
   await expect(page.getByRole('heading', { level: 1 })).toContainText(user.displayName);
   await page.goto('/register');
   await expect(page.getByRole('heading', { level: 1 })).toContainText(user.displayName);
+});
+
+test('logout still clears an expired session when the CSRF cookie has expired', async ({
+  page,
+}) => {
+  await signIn(page, 'STUDENT');
+  await page.goto('/profile');
+  await expect(page.getByText(user.email)).toBeVisible();
+  await page.context().clearCookies();
+  await page.route('**/api/v1/auth/logout', async (route) => {
+    expect(route.request().headers()['x-csrf-token']).toBeUndefined();
+    await page.route('**/api/v1/me', (item) => item.fulfill({ status: 401 }));
+    await route.fulfill({ status: 204 });
+  });
+  await page.getByRole('button', { name: 'Đăng xuất' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('button', { name: 'Đăng nhập', exact: true })).toBeVisible();
+  await expect(page.getByText(user.email)).toHaveCount(0);
 });

@@ -28,7 +28,7 @@ pnpm ci:images
 ```
 
 - `pnpm check` chạy Oxfmt, kiểm tra comment, Oxlint, biên module, kiểu, test gồm hợp đồng và workflow, build và Knip. Đọc các cảnh báo riêng. `pnpm cluster:check` lint và render chart mà không kết nối cluster.
-- `pnpm ci:auth` cấp cổng và mật khẩu tạm, dựng PostgreSQL, Keycloak và [Mailpit](local-mailpit.md), migrate, tạo realm, kiểm tra SMTP, thử HTTP 200 và 401, đăng nhập, đăng xuất và [đăng ký có xác minh email](local-registration.md). Linux dùng host network cho Keycloak với HTTP và management trên loopback. Docker Desktop dùng host.docker.internal cho backchannel. Script thu dọn project Compose trong finally. Chạy lại `pnpm build` trước khi dùng dist web cục bộ vì issuer thử nghiệm thay đổi mỗi lần.
+- `pnpm ci:auth` cấp cổng và mật khẩu tạm, dựng PostgreSQL, Keycloak và [Mailpit](local-mailpit.md), migrate, tạo realm, kiểm tra SMTP, thử HTTP 200 và 401, đăng nhập, đăng xuất và [đăng ký có xác minh email](local-registration.md), sau đó thử [khôi phục khi mất backchannel và MFA](local-recovery.md) trong realm tạm. Linux dùng host network cho Keycloak với HTTP và management trên loopback. Docker Desktop dùng host.docker.internal cho backchannel. Script thu dọn project Compose trong finally. Chạy lại `pnpm build` trước khi dùng dist web cục bộ vì issuer thử nghiệm thay đổi mỗi lần.
 - Docker Bake ghi đè sáu tag local `elearn/*:t9`. `pnpm ci:images` kiểm tra UID, GID, Nginx, clamd và chạy encoder không có mạng. Kiểm tra media không phân giải được pg và persistence chỉ kiểm tra dependency trực tiếp. Trivy dùng cùng DB cho sáu image và trả lỗi khi phát hiện HIGH hoặc CRITICAL hay quét thất bại.
 
 ## Xử lý lỗi

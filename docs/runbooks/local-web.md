@@ -43,3 +43,5 @@ Bản làm việc trên commit `940190e`. Kiểm thử trình duyệt cần Goog
 | `pnpm web:test:auth` | [Kiểm thử Keycloak](../../apps/web/test/keycloak.integration.mjs) | Đạt với PostgreSQL 17.12 và Keycloak 26.8.4 riêng, dùng tệp môi trường kiểm thử thay cho `.env`. Đăng nhập, quay lại hồ sơ, tải lại, đăng xuất và kiểm tra 401                         |
 
 Trước bài kiểm thử Keycloak, dừng web và API để giải phóng cổng. Giữ PostgreSQL và Keycloak chạy, cấu hình `.env` ở chế độ development với tài khoản `local-student` trên loopback. Bài test tự khởi động và đóng API cùng Vite preview. Chưa kiểm chứng Safari, Firefox, thiết bị thật hay dịch vụ video bên ngoài.
+
+Xem [đăng nhập lại và khôi phục mật khẩu](local-recovery.md) để thử phiên hết hạn và hai trình duyệt độc lập.

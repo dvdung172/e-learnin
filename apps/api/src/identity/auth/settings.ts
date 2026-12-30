@@ -5,6 +5,7 @@ const settings = z.object({
   callback: z.url(),
   webOrigin: z.url(),
   clientId: z.string().trim().min(1),
+  eventClientSecret: z.string().min(24),
   clientSecret: z.string().min(24),
   sealingKey: z.string().regex(/^[0-9a-f]{64}$/i),
   sessionSeconds: z.coerce.number().int().min(60).max(1800),
@@ -34,6 +35,7 @@ export function readAuthSettings(env: NodeJS.ProcessEnv, origins: string[]): Aut
     callback: env['AUTH_CALLBACK_URL'],
     webOrigin: env['AUTH_WEB_ORIGIN'],
     clientId: env['AUTH_CLIENT_ID'] ?? 'elearn-bff',
+    eventClientSecret: env['AUTH_EVENT_CLIENT_SECRET'],
     clientSecret: env['AUTH_CLIENT_SECRET'],
     sealingKey: env['AUTH_SEALING_KEY'],
     sessionSeconds: env['AUTH_SESSION_SECONDS'] ?? 900,
@@ -45,6 +47,8 @@ export function readAuthSettings(env: NodeJS.ProcessEnv, origins: string[]): Aut
         result.error.issues.map((issue) => issue.path.join('.')).join(', auth.'),
     );
   }
+  if (result.data.clientSecret === result.data.eventClientSecret)
+    throw new Error('Invalid API configuration: separate auth client secrets required');
   validateEndpoints(result.data, origins, env['NODE_ENV']);
   return result.data;
 }
@@ -53,8 +57,10 @@ function validateEndpoints(value: AuthSettings, origins: string[], mode: string 
   const issuer = new URL(value.issuer);
   const callback = new URL(value.callback);
   const web = new URL(value.webOrigin);
+  const localMode = ['development', 'test'].includes(String(mode));
   if (
-    (value.localHttp && mode !== 'development' && mode !== 'test') ||
+    (value.localHttp && !localMode) ||
+    !/\/realms\/[^/]+$/u.test(issuer.pathname) ||
     ![issuer, callback, web].every((url) => allowedUrl(url, value.localHttp)) ||
     (value.localHttp && callback.protocol !== 'http:') ||
     callback.pathname !== '/api/v1/auth/callback' ||

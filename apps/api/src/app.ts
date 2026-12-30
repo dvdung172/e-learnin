@@ -23,6 +23,7 @@ import { Backchannel } from './identity/auth/backchannel.ts';
 import { LoginFlows } from './identity/auth/flows.ts';
 import { Keycloak } from './identity/auth/keycloak.ts';
 import { LogoutRetry } from './identity/auth/logout-retry.ts';
+import { PasswordEvents } from './identity/auth/password-events.ts';
 import { SessionStore } from './identity/auth/session-store.ts';
 import { sessionCookie } from './identity/auth/secrets.ts';
 import { SessionGuard } from './identity/session-guard.ts';
@@ -48,6 +49,7 @@ class ApiModule {
         { provide: apiLoggerToken, useValue: logger },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         ApiDatabase,
+        PasswordEvents,
         SessionReader,
         SessionGuard,
         Backchannel,

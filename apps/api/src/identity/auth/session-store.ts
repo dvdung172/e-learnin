@@ -5,6 +5,7 @@ import type { DB } from '@elearn/persistence';
 import { ApiDatabase } from '../../database.ts';
 import { ApiProblem } from '../../http/problem.ts';
 import type { LoginIdentity } from './keycloak.ts';
+import { PasswordEvents } from './password-events.ts';
 import { rejectRevokedIdentity } from './revocation-fence.ts';
 import { digest, isSessionToken, randomToken, requireCsrf, sealRefresh } from './secrets.ts';
 import type { AuthSettings } from './settings.ts';
@@ -52,13 +53,31 @@ async function syncIdentity(
 
 @Injectable()
 export class SessionStore {
-  constructor(@Inject(ApiDatabase) private readonly database: ApiDatabase) {}
+  constructor(
+    @Inject(PasswordEvents) private readonly events: PasswordEvents,
+    @Inject(ApiDatabase) private readonly database: ApiDatabase,
+  ) {}
+
+  private async checkPasswordReset(profile: LoginIdentity): Promise<void> {
+    const reset = await this.events.latest(profile.subject);
+    if (reset) {
+      const resetSecond = Math.floor(reset.time / 1000);
+      const sameSession = reset.sessionId === profile.sid;
+      if (
+        profile.issuedAt < resetSecond ||
+        (!sameSession && (profile.authenticatedAt ?? profile.issuedAt) < resetSecond)
+      ) {
+        throw new ApiProblem('INVALID_STATE');
+      }
+    }
+  }
 
   async create(
     profile: LoginIdentity,
     config: AuthSettings,
     previous: string | undefined,
   ): Promise<{ token: string; maxAge: number }> {
+    await this.checkPasswordReset(profile);
     const token = randomToken();
     const hash = digest(token);
     const sealed = await sealRefresh(profile.refresh, config.sealingKey);

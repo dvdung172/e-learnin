@@ -113,6 +113,7 @@ await test('publishes Swagger UI and OpenAPI for implemented operations', async 
   assert.deepEqual(Object.keys(spec.paths).sort(), [
     '/api/v1/auth/backchannel-logout',
     '/api/v1/auth/callback',
+    '/api/v1/auth/forgot-password',
     '/api/v1/auth/login',
     '/api/v1/auth/logout',
     '/api/v1/auth/register',
@@ -155,9 +156,8 @@ await test('can disable public docs and logs correlation without sensitive reque
   assert.doesNotMatch(JSON.stringify(lines), /private-(query|cookie|auth)-fixture/);
 });
 
-await test('rejects untrusted origins, ambiguous return paths and client-supplied roles before starting OIDC', async (t) => {
-  const origin = 'http://localhost:5173';
-  const env = {
+function localAuth(origin) {
+  return {
     NODE_ENV: 'test',
     AUTH_ENABLED: 'true',
     AUTH_LOCAL_HTTP: 'true',
@@ -166,13 +166,27 @@ await test('rejects untrusted origins, ambiguous return paths and client-supplie
     AUTH_ISSUER: 'http://localhost:8080/realms/elearn',
     AUTH_SEALING_KEY: 'a'.repeat(64),
     AUTH_CLIENT_SECRET: 'x'.repeat(32),
+    AUTH_EVENT_CLIENT_SECRET: randomUUID(),
   };
+}
+
+await test('rejects untrusted origins, ambiguous return paths and client-supplied roles before starting OIDC', async (t) => {
+  const origin = 'http://localhost:5173';
+  const env = localAuth(origin);
   assert.throws(
     () => readApiConfig({ ...defaults, ...env, NODE_ENV: 'production' }),
     /origin policy/,
   );
-  const server = await boot(t, env);
-  for (const intent of ['login', 'register']) {
+  assert.throws(
+    () => readApiConfig({ ...defaults, ...env, AUTH_EVENT_CLIENT_SECRET: undefined }),
+    /eventClientSecret/,
+  );
+  assert.throws(
+    () => readApiConfig({ ...defaults, ...env, AUTH_EVENT_CLIENT_SECRET: env.AUTH_CLIENT_SECRET }),
+    /separate auth client secrets/,
+  );
+  const server = await boot(t, { ...env, AUTH_ISSUER: 'http://127.0.0.1:1/realms/elearn' });
+  for (const intent of ['login', 'register', 'forgot-password']) {
     const start = (payload, source = origin) =>
       server.inject({
         method: 'POST',
@@ -186,7 +200,11 @@ await test('rejects untrusted origins, ambiguous return paths and client-supplie
       400,
       'INVALID_REQUEST',
     );
+    problem(await start({ email: 'local@example.invalid' }), 400, 'INVALID_REQUEST');
     problem(await start({ role: 'ADMIN' }), 400, 'INVALID_REQUEST');
+    const unavailable = await start({});
+    problem(unavailable, 503, 'IDP_UNAVAILABLE');
+    assert.equal(unavailable.cookies.length, 0);
     for (const returnTo of [
       '//untrusted.invalid',
       '/a/..//untrusted.invalid',
@@ -195,6 +213,22 @@ await test('rejects untrusted origins, ambiguous return paths and client-supplie
     ]) {
       problem(await start({ returnTo }), 400, 'BAD_RETURN');
     }
+  }
+});
+
+await test('limits login and password recovery attempts', async (t) => {
+  const origin = 'http://localhost:5173';
+  const server = await boot(t, { ...localAuth(origin), API_RATE_LIMIT: '1' });
+  for (const intent of ['login', 'forgot-password']) {
+    const start = () =>
+      server.inject({
+        method: 'POST',
+        url: '/api/v1/auth/' + intent,
+        headers: { origin },
+        payload: { returnTo: '//invalid' },
+      });
+    problem(await start(), 400, 'BAD_RETURN');
+    problem(await start(), 429, 'RATE_LIMITED');
   }
 });
 

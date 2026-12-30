@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { ChartNoAxesCombined, CloudUpload, LayoutGrid, MonitorPlay, UserRound } from 'lucide-react';
 import type { Role } from '../features/identity/session.ts';
 
@@ -20,4 +21,13 @@ export const pages = [
 ];
 export function permitted(page: (typeof pages)[number], roles: Role[]): boolean {
   return !page.roles.length || roles.some((role) => page.roles.includes(role));
+}
+
+export function returnDestination(path: unknown): string {
+  if (typeof path !== 'string') return '/';
+  const [pathname, search] = path.split('?');
+  if (!pathname || !pages.some((page) => page.path === pathname)) return '/';
+  if (pathname !== '/status') return pathname;
+  const id = z.uuid().safeParse(new URLSearchParams(search).get('videoId'));
+  return id.success ? '/status?videoId=' + id.data : pathname;
 }

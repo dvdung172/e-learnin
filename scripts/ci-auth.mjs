@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
+import { verifyLockedRecovery, verifyMfa } from './ci-auth-accounts.mjs';
 import { provisionLocalRealm } from './provision-keycloak.mjs';
 
 const loopback = '127.0.0.1';
@@ -81,6 +82,7 @@ async function configuration() {
     LOCAL_KEYCLOAK_ADMIN_PASSWORD: secret(),
     LOCAL_AUTH_TEST_PASSWORD: secret(),
     AUTH_CLIENT_SECRET: secret(),
+    AUTH_EVENT_CLIENT_SECRET: secret(),
     AUTH_WEB_ORIGIN: origin,
     AUTH_CALLBACK_URL: 'http://127.0.0.1:' + api + '/api/v1/auth/callback',
     AUTH_BACKCHANNEL_URL: 'http://' + host + ':' + api + '/api/v1/auth/backchannel-logout',
@@ -98,6 +100,7 @@ async function configuration() {
     AUTH_LOCAL_HTTP: 'true',
     AUTH_ISSUER: issuer,
     MAILPIT_ORIGIN: 'http://127.0.0.1:' + http,
+    NEW_AUTH_TEST_PASSWORD: secret(),
     REGISTRATION_EMAIL: randomUUID() + '@example.invalid',
     AUTH_SEALING_KEY: secret(),
     WEB_UPLOAD_ORIGIN: '',
@@ -137,6 +140,19 @@ async function verifySmtp(admin, ports) {
   process.stdout.write('Mailpit received the Keycloak SMTP test message.\n');
 }
 
+async function prepareRecovery(admin) {
+  const result = await admin('/elearn/clients?clientId=elearn-bff');
+  assert.equal(result.status, 200);
+  const [client] = await result.json();
+  const disabled = await admin('/elearn/clients/' + client.id, 'PUT', {
+    attributes: {
+      ...client.attributes,
+      'backchannel.logout.url': 'http://127.0.0.1:1/unavailable',
+    },
+  });
+  assert.equal(disabled.status, 204);
+}
+
 async function verify() {
   const { system, database, realm, env, ports } = await configuration();
   run('pnpm', ['build'], { ...system, AUTH_ISSUER: env.AUTH_ISSUER, WEB_UPLOAD_ORIGIN: '' });
@@ -169,6 +185,13 @@ async function verify() {
       ...env,
       REGISTRATION_SUBJECT: accounts[0].id,
     });
+    await prepareRecovery(refreshed);
+    await verifyLockedRecovery(env, accounts[0].id, () =>
+      run(process.execPath, ['--test', 'apps/web/test/recovery.integration.mjs'], env),
+    );
+    await verifyMfa(env, realm, () =>
+      run(process.execPath, ['--test', 'apps/web/test/mfa.integration.mjs'], env),
+    );
   } finally {
     compose('down', '--volumes');
   }
