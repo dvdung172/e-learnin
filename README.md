@@ -66,3 +66,7 @@ Chạy `pnpm video:test` để thử tải MP4, xử lý qua RabbitMQ và phát 
 ## Kubernetes local
 
 Dùng `pnpm container:build` để tạo image và `pnpm cluster:check` để kiểm tra Helm. Chuẩn bị cụm k3d riêng theo [runbook Task 9](docs/runbooks/local-kubernetes.md) trước khi chạy `pnpm cluster:test`.
+
+## CI và bàn giao Sprint 1
+
+Xem [các bước kiểm tra và xử lý lỗi CI](docs/runbooks/ci.md) và [bàn giao Sprint 1](docs/sprint-1-handover.md) để đối chiếu kết quả local với các bước còn chờ trên PR.

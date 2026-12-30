@@ -1,0 +1,48 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash scripts/ci-tools.sh
+      - run: actionlint .github/workflows/ci.yml
+      - run: gitleaks git --redact --no-banner
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit
+      - run: pnpm check
+      - run: pnpm coverage
+      - run: pnpm cluster:check
+      - name: Prepare browser and media tests
+        run: |
+          google-chrome --version
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: pnpm db:test
+      - run: pnpm api:test:db
+      - run: pnpm events:test
+      - run: pnpm web:test
+      - run: pnpm video:test
+      - run: pnpm ci:auth
+      - run: pnpm container:build
+      - run: pnpm ci:images

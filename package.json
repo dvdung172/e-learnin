@@ -17,7 +17,7 @@
     "check:architecture": "depcruise --config .dependency-cruiser.cjs packages $(if test -d apps; then echo apps; fi)",
     "check:unused": "knip",
     "type-check": "turbo run type-check",
-    "test": "node --test tests/project-rules.test.mjs && turbo run test",
+    "test": "node --test tests/project-rules.test.mjs packages/quality/test/ci.test.mjs && turbo run test",
     "format:check": "oxfmt --check .",
     "format": "oxfmt --write .",
     "check": "pnpm format:check && pnpm lint && pnpm type-check && pnpm test && pnpm build && pnpm check:unused",
@@ -41,7 +41,10 @@
     "cluster:check": "helm lint --strict infra/helm/elearn && node --test packages/quality/test/chart.test.mjs",
     "cluster:test": "pnpm build && node --test tests/kubernetes/cluster.integration.mjs",
     "video:test": "pnpm build && node --test tests/video/video.integration.mjs",
-    "events:test": "turbo run build --filter=@elearn/background --filter=@elearn/media-job && node --test tests/integration/events.integration.mjs"
+    "events:test": "turbo run build --filter=@elearn/background --filter=@elearn/media-job && node --test tests/integration/events.integration.mjs",
+    "coverage": "node scripts/coverage.mjs",
+    "ci:auth": "node scripts/ci-auth.mjs",
+    "ci:images": "bash scripts/ci-images.sh"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
