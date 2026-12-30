@@ -30,7 +30,7 @@ async function signIn(url) {
     redirect: 'manual',
     signal: AbortSignal.timeout(10000),
     body: new URLSearchParams({
-      username: 'local-student',
+      username: 'local-student@example.invalid',
       password: process.env.LOCAL_AUTH_TEST_PASSWORD,
     }),
   });

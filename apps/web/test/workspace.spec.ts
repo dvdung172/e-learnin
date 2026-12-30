@@ -214,3 +214,55 @@ test('rejects external manifests without mounting a player', async ({ page }) =>
   await expect(page.getByRole('alert')).toContainText('định dạng');
   await expect(page.locator('video')).toHaveCount(0);
 });
+
+test('anonymous registration validates the redirect and supports retry by keyboard', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.route('**/api/v1/me', (route) => route.fulfill({ status: 401 }));
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Đăng ký' }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'Tạo tài khoản học viên' })).toBeFocused();
+  await expect(page.getByText(/chọn gửi lại/)).toBeVisible();
+  await expect(page.locator('input')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  let unavailable = true;
+  await page.route('**/api/v1/auth/register', (route) => {
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().postDataJSON()).toEqual({ returnTo: '/register/complete' });
+    expect(route.request().headers()['x-csrf-token']).toBeUndefined();
+    if (unavailable) return route.fulfill({ status: 503 });
+    return route.fulfill({
+      json: {
+        authorizationUrl:
+          'https://other.example.invalid/realms/elearn/protocol/openid-connect/auth?prompt=create',
+      },
+    });
+  });
+  await page.keyboard.press('Tab');
+  const submit = page.getByRole('button', { name: 'Tiếp tục đăng ký' });
+  await expect(submit).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('tạm thời');
+  unavailable = false;
+  await submit.click();
+  await expect(page.getByRole('alert')).toContainText('không hợp lệ');
+  await page.getByRole('link', { name: 'Đăng nhập' }).click();
+  await expect(page.getByRole('button', { name: 'Đăng nhập' })).toBeVisible();
+});
+
+test('registration completion requires a session and ordinary visits skip registration', async ({
+  page,
+}) => {
+  await page.route('**/api/v1/me', (route) => route.fulfill({ status: 401 }));
+  await page.goto('/register/complete');
+  await expect(page.getByRole('alert')).toContainText('Chưa có phiên');
+  await signIn(page, 'STUDENT');
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tài khoản đã sẵn sàng');
+  await expect(page.getByText(user.email)).toBeVisible();
+  await page.getByRole('link', { name: 'Về tổng quan' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(user.displayName);
+  await page.goto('/register');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(user.displayName);
+});

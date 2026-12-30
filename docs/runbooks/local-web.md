@@ -13,14 +13,16 @@ Chạy `pnpm dev` ở gốc repo để khởi động cả API và web. Nếu đ
 
 ## Màn hình kiểm chứng
 
-| Đường dẫn  | Vai trò                              | Hành vi                                                                                                                                                           |
-| ---------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/login`   | Khách                                | Mở Keycloak, trở về đường dẫn giao diện đã biết sau đăng nhập                                                                                                     |
-| `/`        | Thành viên                           | Hiện vai trò và liên kết theo quyền                                                                                                                               |
-| `/profile` | Thành viên                           | Tên, email và vai trò từ BFF                                                                                                                                      |
-| `/upload`  | Giảng viên                           | Nhập UUID bài học, UUID bản nội dung, ETag có ngoặc kép và tệp MP4. Tính SHA-256 theo khối trong worker, ký từng phần, PUT tuần tự trực tiếp rồi yêu cầu hoàn tất |
-| `/status`  | Giảng viên, kiểm duyệt hoặc vận hành | Tra UUID video, cập nhật mỗi 5 giây khi còn xử lý. Tách số byte xác nhận khỏi trạng thái xử lý                                                                    |
-| `/player`  | Học viên, giảng viên hoặc kiểm duyệt | Nhập UUID bài học và bản nội dung. Học viên mở lượt học, giảng viên và kiểm duyệt xem thử. Phát HLS cùng origin dưới `/media/`                                    |
+| Đường dẫn            | Vai trò                              | Hành vi                                                                                                                                                           |
+| -------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/register`          | Khách                                | Hướng dẫn [đăng ký](local-registration.md), mở trang Keycloak để xác minh email.                                                                                  |
+| `/register/complete` | Sau callback                         | Đọc phiên từ /me, chỉ hiển thị hồ sơ khi có phiên hợp lệ.                                                                                                         |
+| `/login`             | Khách                                | Mở Keycloak, trở về đường dẫn giao diện đã biết sau đăng nhập                                                                                                     |
+| `/`                  | Thành viên                           | Hiện vai trò và liên kết theo quyền                                                                                                                               |
+| `/profile`           | Thành viên                           | Tên, email và vai trò từ BFF                                                                                                                                      |
+| `/upload`            | Giảng viên                           | Nhập UUID bài học, UUID bản nội dung, ETag có ngoặc kép và tệp MP4. Tính SHA-256 theo khối trong worker, ký từng phần, PUT tuần tự trực tiếp rồi yêu cầu hoàn tất |
+| `/status`            | Giảng viên, kiểm duyệt hoặc vận hành | Tra UUID video, cập nhật mỗi 5 giây khi còn xử lý. Tách số byte xác nhận khỏi trạng thái xử lý                                                                    |
+| `/player`            | Học viên, giảng viên hoặc kiểm duyệt | Nhập UUID bài học và bản nội dung. Học viên mở lượt học, giảng viên và kiểm duyệt xem thử. Phát HLS cùng origin dưới `/media/`                                    |
 
 Quyền giao diện là hợp các vai trò từ `/me`. ADMIN riêng lẻ chỉ có tổng quan và hồ sơ trong phạm vi này. Máy chủ vẫn quyết định quyền trên đối tượng. Khi mất phiên hoặc thay đổi tài khoản, web tháo vùng giao diện riêng và xóa cache tương ứng. Đăng xuất gửi CSRF và quay về trang đăng nhập. Web không lưu token OIDC.
 

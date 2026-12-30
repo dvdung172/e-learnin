@@ -74,3 +74,5 @@ Xem [các bước kiểm tra và xử lý lỗi CI](docs/runbooks/ci.md) và [b�
 ## Sprint 2
 
 Xem [chuẩn bị dữ liệu và ma trận API](docs/sprint-2-readiness.md) cùng [hướng dẫn Mailpit](docs/runbooks/local-mailpit.md). Chạy `pnpm db:test` để thử fixture trên PostgreSQL tạm và `pnpm ci:auth` để kiểm tra đường gửi SMTP từ Keycloak.
+
+Xem [đăng ký và xác minh email](docs/runbooks/local-registration.md) để chạy thử với Keycloak và Mailpit.

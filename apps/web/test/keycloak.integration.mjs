@@ -35,7 +35,7 @@ async function ready(api) {
   throw new Error('Local API did not become ready');
 }
 
-await test('browser uses local Keycloak, restores profile and signs out', async (t) => {
+export async function startAuthBrowser(t) {
   const api = spawn(process.execPath, ['../api/dist/main.js'], { stdio: 'ignore' });
   t.after(() => {
     api.kill('SIGTERM');
@@ -45,23 +45,29 @@ await test('browser uses local Keycloak, restores profile and signs out', async 
   t.after(() => server.close());
   const browser = await chromium.launch({ channel: 'chrome' });
   t.after(() => browser.close());
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  await page.goto(web.origin + '/profile');
-  await page.getByRole('button', { name: 'Đăng nhập' }).waitFor();
-  await page.screenshot({ path: 'test-results/login.png' });
-  await page.getByRole('button', { name: 'Đăng nhập' }).click();
-  await page.locator('#username').waitFor();
-  assert.equal(new URL(page.url()).origin, issuer.origin);
-  await page.locator('#username').fill('local-student');
-  await page.locator('#password').fill(env.LOCAL_AUTH_TEST_PASSWORD);
-  await page.locator('#kc-login').click();
-  await page.getByText('local-student@example.invalid').waitFor();
-  assert.equal(page.url(), web.origin + '/profile');
-  await page.getByRole('link', { name: 'Tổng quan' }).click();
-  await page.getByRole('heading', { name: /Xin chào/ }).waitFor();
-  await page.reload();
-  await page.getByRole('heading', { name: /Xin chào/ }).waitFor();
-  await page.getByRole('button', { name: 'Đăng xuất' }).click();
-  await page.getByRole('button', { name: 'Đăng nhập' }).waitFor();
-  assert.equal((await page.request.get(web.origin + '/api/v1/me')).status(), 401);
-});
+  return { browser, web, issuer };
+}
+
+if (import.meta.main)
+  await test('browser uses local Keycloak, restores profile and signs out', async (t) => {
+    const { browser } = await startAuthBrowser(t);
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.goto(web.origin + '/profile');
+    await page.getByRole('button', { name: 'Đăng nhập' }).waitFor();
+    await page.screenshot({ path: 'test-results/login.png' });
+    await page.getByRole('button', { name: 'Đăng nhập' }).click();
+    await page.locator('#username').waitFor();
+    assert.equal(new URL(page.url()).origin, issuer.origin);
+    await page.locator('#username').fill('local-student@example.invalid');
+    await page.locator('#password').fill(env.LOCAL_AUTH_TEST_PASSWORD);
+    await page.locator('#kc-login').click();
+    await page.getByText('local-student@example.invalid').waitFor();
+    assert(page.url() === web.origin + '/profile');
+    await page.getByRole('link', { name: 'Tổng quan' }).click();
+    await page.getByRole('heading', { name: /Xin chào/ }).waitFor();
+    await page.reload();
+    await page.getByRole('heading', { name: /Xin chào/ }).waitFor();
+    await page.getByRole('button', { name: 'Đăng xuất' }).click();
+    await page.getByRole('button', { name: 'Đăng nhập' }).waitFor();
+    assert.equal((await page.request.get(web.origin + '/api/v1/me')).status(), 401);
+  });

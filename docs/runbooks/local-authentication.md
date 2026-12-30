@@ -14,7 +14,9 @@ pnpm auth:test
 pnpm --filter @elearn/api start
 ```
 
-Script tạo realm `elearn` và client bí mật `elearn-bff` tại Keycloak local. Nếu có mật khẩu kiểm thử, script tạo tài khoản `local-student` với email giả đã xác minh. Chạy lại chỉ kiểm tra một số thuộc tính của client và tạo tài khoản nếu thiếu. Khi thay đổi URL hoặc bí mật, đối chiếu cấu hình trong Keycloak trước khi chạy lại. Bài test đăng nhập tài khoản mẫu, tạo dữ liệu phiên trong PostgreSQL và dùng quyền quản trị local để kết thúc phiên thử nghiệm. Không chạy trên dữ liệu dùng chung.
+Script tạo realm `elearn` và client bí mật `elearn-bff` tại Keycloak local. Nếu có mật khẩu kiểm thử, script tạo tài khoản thử đăng nhập bằng `local-student@example.invalid` đã xác minh. Chạy lại chỉ kiểm tra một số thuộc tính của client và tạo tài khoản nếu thiếu. Khi thay đổi URL hoặc bí mật, đối chiếu cấu hình trong Keycloak trước khi chạy lại. Bài test đăng nhập tài khoản mẫu, tạo dữ liệu phiên trong PostgreSQL và dùng quyền quản trị local để kết thúc phiên thử nghiệm. Không chạy trên dữ liệu dùng chung.
+
+Để thử đăng ký tài khoản mới, xem [cấu hình xác minh email với Mailpit](local-registration.md).
 
 ## Hợp đồng trình duyệt
 

@@ -28,7 +28,7 @@ pnpm ci:images
 ```
 
 - `pnpm check` chạy Oxfmt, kiểm tra comment, Oxlint, biên module, kiểu, test gồm hợp đồng và workflow, build và Knip. Đọc các cảnh báo riêng. `pnpm cluster:check` lint và render chart mà không kết nối cluster.
-- `pnpm ci:auth` cấp cổng và mật khẩu tạm, dựng PostgreSQL, Keycloak và [Mailpit](local-mailpit.md), migrate, tạo realm, kiểm tra SMTP, thử HTTP 200 và 401, đăng nhập và đăng xuất. Linux dùng host network cho Keycloak với HTTP và management trên loopback. Docker Desktop dùng host.docker.internal cho backchannel. Script thu dọn project Compose trong finally. Chạy lại `pnpm build` trước khi dùng dist web cục bộ vì issuer thử nghiệm thay đổi mỗi lần.
+- `pnpm ci:auth` cấp cổng và mật khẩu tạm, dựng PostgreSQL, Keycloak và [Mailpit](local-mailpit.md), migrate, tạo realm, kiểm tra SMTP, thử HTTP 200 và 401, đăng nhập, đăng xuất và [đăng ký có xác minh email](local-registration.md). Linux dùng host network cho Keycloak với HTTP và management trên loopback. Docker Desktop dùng host.docker.internal cho backchannel. Script thu dọn project Compose trong finally. Chạy lại `pnpm build` trước khi dùng dist web cục bộ vì issuer thử nghiệm thay đổi mỗi lần.
 - Docker Bake ghi đè sáu tag local `elearn/*:t9`. `pnpm ci:images` kiểm tra UID, GID, Nginx, clamd và chạy encoder không có mạng. Kiểm tra media không phân giải được pg và persistence chỉ kiểm tra dependency trực tiếp. Trivy dùng cùng DB cho sáu image và trả lỗi khi phát hiện HIGH hoặc CRITICAL hay quét thất bại.
 
 ## Xử lý lỗi
@@ -45,6 +45,6 @@ Nếu chưa khắc phục, giữ PR bị chặn. Gửi người phụ trách bư
 
 ## Phạm vi coverage
 
-`pnpm coverage` chạy Node test với V8 sau build. Backend và packages đo JS biên dịch từ tệp TypeScript hiện có. Logic web đo TypeScript với fetch giả lập. Tệp chưa nạp được tính vào dòng. V8 có thể báo 100% nhánh khi chưa quan sát nhánh nào. Chưa gộp Vitest, TSX, trình duyệt hoặc integration. Mục tiêu [coverage](../rules/11-testing.md) áp dụng riêng cho từng nhóm code mới. Tỷ lệ tổng chỉ để theo dõi. Test thất bại vẫn chặn CI.
+`pnpm coverage` chạy Node test với V8 sau build. Backend và packages đo JS biên dịch từ tệp TypeScript hiện có. Logic web đo TypeScript với fetch giả lập. Tệp chưa nạp được tính vào dòng. V8 có thể báo 100% nhánh khi chưa quan sát nhánh nào. Mẫu tên `*.test.mjs` bao gồm fixture PostgreSQL S2-01 nên cần Docker. Chưa gộp Vitest, TSX, trình duyệt hay các bộ `*.integration.mjs`. Mục tiêu [coverage](../rules/11-testing.md) áp dụng riêng cho từng nhóm code mới. Tỷ lệ tổng chỉ để theo dõi. Test thất bại vẫn chặn CI.
 
 Xem [bàn giao Sprint 1](../sprint-1-handover.md) để đối chiếu kết quả cục bộ và phần còn chờ.

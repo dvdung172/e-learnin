@@ -3,7 +3,16 @@
   "displayName": "E-Learning Local",
   "enabled": true,
   "sslRequired": "external",
-  "registrationAllowed": false,
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "actionTokenGeneratedByUserLifespan": 300,
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "keycloak@example.invalid"
+  },
   "verifyEmail": true,
   "resetPasswordAllowed": false,
   "bruteForceProtected": true,

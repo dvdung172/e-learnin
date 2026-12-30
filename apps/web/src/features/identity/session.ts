@@ -28,12 +28,33 @@ export async function currentUser(signal: AbortSignal): Promise<Profile | null> 
   }
 }
 
-export async function login(returnTo: string, signal: AbortSignal): Promise<void> {
-  const result = await request('/auth/login', z.object({ authorizationUrl: z.url() }), {
+export const registrationReturn = '/register/complete';
+
+export function login(returnTo: string, signal: AbortSignal): Promise<void> {
+  return authorize('/auth/login', returnTo, signal);
+}
+
+export function register(_: void, signal: AbortSignal): Promise<void> {
+  return authorize('/auth/register', registrationReturn, signal);
+}
+
+async function authorize(
+  path: '/auth/login' | '/auth/register',
+  returnTo: string,
+  signal: AbortSignal,
+): Promise<void> {
+  const result = await request(path, z.object({ authorizationUrl: z.url() }), {
     body: { returnTo },
     signal,
   });
   const url = new URL(result.authorizationUrl);
+  if (path === '/auth/register' && url.searchParams.getAll('prompt').join(' ') !== 'create')
+    throw new UserError('Địa chỉ đăng ký không hợp lệ.');
+  validateIssuer(url);
+  if (!signal.aborted) location.assign(url.href);
+}
+
+function validateIssuer(url: URL): void {
   const local =
     location.protocol === 'http:' &&
     ['127.0.0.1', 'localhost'].includes(url.hostname) &&
@@ -44,8 +65,7 @@ export async function login(returnTo: string, signal: AbortSignal): Promise<void
     url.password ||
     url.origin + url.pathname !== import.meta.env['AUTH_ISSUER'] + '/protocol/openid-connect/auth'
   )
-    throw new UserError('Địa chỉ đăng nhập không hợp lệ.');
-  if (!signal.aborted) location.assign(url.href);
+    throw new UserError('Địa chỉ xác thực không hợp lệ.');
 }
 
 export function logout(signal: AbortSignal): Promise<void> {

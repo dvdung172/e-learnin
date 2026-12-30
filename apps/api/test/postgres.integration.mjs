@@ -8,6 +8,7 @@ import { createApi } from '../dist/app.js';
 import { readApiConfig } from '../dist/config.js';
 import { ApiDatabase } from '../dist/database.js';
 import { SessionStore } from '../dist/identity/auth/session-store.js';
+import { checkRegistration } from './registration.mjs';
 import { checkGracefulShutdown } from './server-process.mjs';
 
 async function user(client, status = 'ACTIVE') {
@@ -51,7 +52,7 @@ await test(
   'checks PostgreSQL readiness, active sessions and role projections',
   { timeout: 150_000 },
   async (t) => {
-    const { app: pool, adminConfig, appConfig } = await startPostgres(t);
+    const { app: pool, admin, adminConfig, appConfig } = await startPostgres(t);
     const migrations = createDatabase(adminConfig, (error) => t.diagnostic(error.name));
     t.after(() => migrations.destroy());
     await migrateDatabase(migrations);
@@ -113,6 +114,11 @@ await test(
       assert.equal((await getProfile(server, initial.token)).statusCode, 401);
       await assert.rejects(store.create(identity, settings), { code: 'ACCOUNT_LOCKED' });
     });
+
+    await t.test(
+      'registration requires verified email, binds a one-time callback and grants STUDENT once',
+      (child) => checkRegistration(child, admin, appConfig),
+    );
 
     app.get(ApiDatabase).beforeApplicationShutdown();
     assert.equal((await server.inject('/health/ready')).statusCode, 503);

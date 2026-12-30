@@ -53,7 +53,7 @@ function optionsFor(path: string, options: Options): RequestInit {
     init.method = 'POST';
     init.body = JSON.stringify(options.body);
     headers.set('Content-Type', 'application/json');
-    if (path !== '/auth/login') headers.set('X-CSRF-Token', csrf());
+    if (path !== '/auth/login' && path !== '/auth/register') headers.set('X-CSRF-Token', csrf());
   }
   if (options.idempotencyKey) headers.set('Idempotency-Key', options.idempotencyKey);
   if (options.version) headers.set('If-Match', options.version);

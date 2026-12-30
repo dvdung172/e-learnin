@@ -6,7 +6,7 @@ Dành cho người phụ trách Identity trên máy phát triển riêng hoặc 
 
 Chạy `pnpm ci:auth` với Docker đang hoạt động và môi trường [CI](ci.md) sẵn sàng. Script tạo project Compose riêng, cổng và bí mật tạm, không dùng `.env` của developer. Keycloak gửi thư thử đến địa chỉ giả của quản trị viên tạm. Chỉ chấp nhận HTTP 204 từ `testSMTPConnection` và đúng một thư trong API Mailpit với người gửi và người nhận dự kiến. Xem dòng `Mailpit received the Keycloak SMTP test message.` và kết quả cuối của tiến trình.
 
-Trên Docker Desktop, Keycloak gọi `mailpit:1025` trong mạng Compose. Trên Linux, riêng Keycloak của CI chạy bằng mạng host nên script mở thêm cổng SMTP tạm trên `127.0.0.1`. Script dọn container và volume của project tạm khi kết thúc. Phép thử chỉ xác minh đường gửi SMTP phục vụ [Sprint 2](../07-implementation-roadmap-testing.md).
+Trên Docker Desktop, Keycloak gọi `mailpit:1025` trong mạng Compose. Trên Linux, riêng Keycloak của CI chạy bằng mạng host nên script mở thêm cổng SMTP tạm trên `127.0.0.1`. Script dọn container và volume của project tạm khi kết thúc. Sau phép thử SMTP, CI tiếp tục [đăng ký và xác minh email](local-registration.md) với địa chỉ giả khác.
 
 ## Dùng thủ công trên máy riêng
 

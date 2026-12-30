@@ -1,4 +1,5 @@
 import {
+  applyDecorators,
   Body,
   Controller,
   Get,
@@ -27,12 +28,12 @@ import { ApiError } from '../../http/openapi.ts';
 import { ApiProblem } from '../../http/problem.ts';
 import { Backchannel } from './backchannel.ts';
 import { LoginFlows } from './flows.ts';
-import { Keycloak } from './keycloak.ts';
+import { Keycloak, type AuthorizationIntent } from './keycloak.ts';
 import { LogoutRetry } from './logout-retry.ts';
 import { browserCookie, csrfCookie, csrfFor, flowSeconds, sessionCookie } from './secrets.ts';
 import { SessionStore } from './session-store.ts';
 
-const loginBody = z.strictObject({ returnTo: z.string().min(1).max(2048).default('/') });
+const authorizationBody = z.strictObject({ returnTo: z.string().min(1).max(2048).default('/') });
 const querySchema = z.strictObject({
   code: z.string().min(1).max(4096),
   state: z.string().length(43),
@@ -53,6 +54,41 @@ function cookieOptions(
   return { secure, path, httpOnly, sameSite: 'lax' };
 }
 
+function StartAuthorization(intent: AuthorizationIntent): MethodDecorator {
+  return applyDecorators(
+    Post(intent),
+    ApiHeader({ name: 'Origin', required: true }),
+    ApiBody({
+      required: false,
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          returnTo: {
+            type: 'string',
+            minLength: 1,
+            maxLength: 2048,
+            description: 'Internal application path.',
+          },
+        },
+      },
+    }),
+    Header('Cache-Control', 'no-store'),
+    HttpCode(200),
+    ApiOkResponse({
+      schema: {
+        type: 'object',
+        required: ['authorizationUrl'],
+        properties: { authorizationUrl: { type: 'string', format: 'uri' } },
+      },
+    }),
+    ApiError(400, 'INVALID_REQUEST for invalid input or BAD_RETURN for an unsafe return path.'),
+    ApiError(403, 'Untrusted browser origin.'),
+    ApiError(429, 'Request limit exceeded.'),
+    ApiError(503, 'Identity provider unavailable.'),
+  );
+}
+
 @Controller('auth')
 @ApiTags('identity')
 export class AuthController {
@@ -63,38 +99,34 @@ export class AuthController {
     @Inject(LogoutRetry) private readonly retries: LogoutRetry,
   ) {}
 
-  @Post('login')
-  @ApiHeader({ name: 'Origin', required: true })
-  @ApiBody({
-    required: false,
-    schema: {
-      type: 'object',
-      additionalProperties: false,
-      properties: { returnTo: { type: 'string', maxLength: 2048 } },
-    },
-  })
-  @Header('Cache-Control', 'no-store')
-  @HttpCode(200)
-  @ApiOkResponse({
-    schema: {
-      type: 'object',
-      required: ['authorizationUrl'],
-      properties: { authorizationUrl: { type: 'string', format: 'uri' } },
-    },
-  })
-  @ApiError(400, 'Invalid request or return path.')
-  @ApiError(403, 'Untrusted browser origin.')
-  @ApiError(429, 'Request limit exceeded.')
-  @ApiError(503, 'Identity provider unavailable.')
-  async login(
+  @StartAuthorization('login')
+  login(
     @Body() body: unknown,
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<{ authorizationUrl: string }> {
+    return this.startAuthorization('login', body, request, reply);
+  }
+
+  @StartAuthorization('register')
+  register(
+    @Body() body: unknown,
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<{ authorizationUrl: string }> {
+    return this.startAuthorization('register', body, request, reply);
+  }
+
+  private async startAuthorization(
+    intent: AuthorizationIntent,
+    body: unknown,
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<{ authorizationUrl: string }> {
     this.checkOrigin(request);
-    const parsed = loginBody.safeParse(body ?? {});
+    const parsed = authorizationBody.safeParse(body === undefined ? {} : body);
     if (!parsed.success) throw new ApiProblem('INVALID_REQUEST');
-    const flow = await this.flows.start(parsed.data.returnTo);
+    const flow = await this.flows.start(parsed.data.returnTo, intent);
     reply.setCookie(browserCookie, flow.browser, {
       ...cookieOptions(!this.keycloak.settings().localHttp, '/api/v1/auth/callback'),
       maxAge: flowSeconds,

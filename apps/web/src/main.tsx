@@ -12,7 +12,8 @@ import { createBrowserRouter, Link, Navigate, RouterProvider, useLocation } from
 import { Account, Dashboard, Layout } from './app/Layout.tsx';
 import { pages, permitted } from './app/navigation.ts';
 import { Login } from './features/identity/Login.tsx';
-import { currentUser } from './features/identity/session.ts';
+import { Register, RegistrationComplete } from './features/identity/Register.tsx';
+import { currentUser, registrationReturn } from './features/identity/session.ts';
 import type { Profile } from './features/identity/session.ts';
 import { ApiError } from './shared/api.ts';
 import { Failure, Loading } from './shared/ui/Feedback.tsx';
@@ -89,6 +90,10 @@ function App(): ReactElement {
         <Failure error={result.error} retry={() => void result.refetch()} />
       </main>
     );
+  if (pathname === registrationReturn) {
+    return result.data ? <RegistrationComplete user={result.data} /> : <Register expired />;
+  }
+  if (pathname === '/register') return result.data ? <Navigate replace to="/" /> : <Register />;
   if (!result.data)
     return <Login returnTo={pages.some((page) => page.path === pathname) ? pathname : '/'} />;
   if (pathname === '/login') return <Navigate replace to="/" />;

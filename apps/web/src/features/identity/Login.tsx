@@ -1,5 +1,6 @@
 import { ArrowRight, ShieldCheck } from 'lucide-react';
-import type { ReactElement } from 'react';
+import { useNavigate } from 'react-router';
+import type { ReactElement, ReactNode } from 'react';
 import { Button } from '../../shared/ui/Button.tsx';
 import { Failure } from '../../shared/ui/Feedback.tsx';
 import { useAction } from '../../shared/useAction.ts';
@@ -14,33 +15,12 @@ export function Brand(): ReactElement {
   );
 }
 
-export function Login({ returnTo }: { returnTo: string }): ReactElement {
-  const signIn = useAction(login);
+export function IdentityLayout({ children }: { children: ReactNode }): ReactElement {
   return (
     <main className="login-shell">
       <section className="flex flex-col px-7 py-7 md:p-12 lg:px-16">
         <Brand />
-        <div className="mx-auto my-auto w-full max-w-100 py-12">
-          <h1 className="text-[clamp(2rem,3.1vw,3rem)] font-bold leading-tight tracking-[-0.045em]">
-            Chào mừng bạn!
-          </h1>
-          <p className="mt-4 leading-7 text-muted-foreground">
-            Đăng nhập để tiếp tục học tập và truy cập không gian của bạn.
-          </p>
-          <Button
-            disabled={signIn.isPending}
-            className="mt-9 min-h-14 w-full justify-between px-6 text-base"
-            onClick={() => signIn.mutate(returnTo)}
-          >
-            {signIn.isPending ? 'Đang chuyển hướng…' : 'Đăng nhập'}
-            <ArrowRight aria-hidden />
-          </Button>
-          {signIn.isError && <Failure error={signIn.error} />}
-          <p className="mt-5 flex items-center gap-2 text-[13px] text-muted-foreground">
-            <ShieldCheck aria-hidden size={18} />
-            Đăng nhập an toàn qua Keycloak
-          </p>
-        </div>
+        <div className="mx-auto my-auto w-full max-w-100 py-12">{children}</div>
         <small className="hidden text-muted-foreground md:block">
           Nền tảng học trực tuyến E-Learning
         </small>
@@ -55,5 +35,41 @@ export function Login({ returnTo }: { returnTo: string }): ReactElement {
         </div>
       </aside>
     </main>
+  );
+}
+
+export function Login({ returnTo }: { returnTo: string }): ReactElement {
+  const signIn = useAction(login);
+  const navigate = useNavigate();
+  return (
+    <IdentityLayout>
+      <h1 className="text-[clamp(2rem,3.1vw,3rem)] font-bold leading-tight tracking-[-0.045em]">
+        Chào mừng bạn!
+      </h1>
+      <p className="mt-4 leading-7 text-muted-foreground">
+        Đăng nhập để tiếp tục học tập và truy cập không gian của bạn.
+      </p>
+      <Button
+        disabled={signIn.isPending}
+        className="mt-9 min-h-14 w-full justify-between px-6 text-base"
+        onClick={() => signIn.mutate(returnTo)}
+      >
+        {signIn.isPending ? 'Đang chuyển hướng…' : 'Đăng nhập'}
+        <ArrowRight aria-hidden />
+      </Button>
+      <Button
+        variant="outline"
+        disabled={signIn.isPending}
+        className="mt-3 min-h-14 w-full text-base"
+        onClick={() => void navigate('/register')}
+      >
+        Đăng ký
+      </Button>
+      {signIn.isError && <Failure error={signIn.error} />}
+      <p className="mt-5 flex items-center gap-2 text-[13px] text-muted-foreground">
+        <ShieldCheck aria-hidden size={18} />
+        Đăng nhập an toàn qua Keycloak
+      </p>
+    </IdentityLayout>
   );
 }

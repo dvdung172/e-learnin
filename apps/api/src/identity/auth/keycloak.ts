@@ -53,6 +53,8 @@ export interface LoginIdentity {
   refreshExpiresIn: number;
 }
 
+export type AuthorizationIntent = 'login' | 'register';
+
 export interface FlowChecks {
   state: string;
   nonce: string;
@@ -108,12 +110,13 @@ export class Keycloak {
     return this.connection;
   }
 
-  async authorization(flow: FlowChecks): Promise<string> {
+  async authorization(flow: FlowChecks, intent: AuthorizationIntent): Promise<string> {
     const client = await this.client();
     return buildAuthorizationUrl(client, {
       redirect_uri: this.settings().callback,
       scope: 'openid profile email',
       response_type: 'code',
+      ...(intent === 'register' ? { prompt: 'create' } : {}),
       state: flow.state,
       nonce: flow.nonce,
       code_challenge: await calculatePKCECodeChallenge(flow.verifier),

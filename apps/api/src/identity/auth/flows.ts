@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { sql } from 'kysely';
 import { ApiDatabase } from '../../database.ts';
 import { ApiProblem } from '../../http/problem.ts';
-import { Keycloak } from './keycloak.ts';
+import { Keycloak, type AuthorizationIntent } from './keycloak.ts';
 import { digest, flowSeconds, isSessionToken, randomToken } from './secrets.ts';
 
 export interface StartedFlow {
@@ -30,13 +30,13 @@ export class LoginFlows {
     @Inject(Keycloak) private readonly keycloak: Keycloak,
   ) {}
 
-  async start(returnTo: string): Promise<StartedFlow> {
+  async start(returnTo: string, intent: AuthorizationIntent): Promise<StartedFlow> {
     const destination = localPath(returnTo, this.keycloak.settings().webOrigin);
     const state = randomToken();
     const browser = randomToken();
     const nonce = randomToken();
     const verifier = randomToken();
-    const authorizationUrl = await this.keycloak.authorization({ state, nonce, verifier });
+    const authorizationUrl = await this.keycloak.authorization({ state, nonce, verifier }, intent);
     await this.database.client
       .insertInto('auth_login_flows')
       .values({

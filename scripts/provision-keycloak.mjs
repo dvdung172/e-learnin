@@ -108,14 +108,15 @@ async function ensureFixture(admin, password) {
   if (!password) return;
   if (password.length < 12)
     throw new Error('The fixture password must have at least 12 characters.');
-  const result = await admin('/elearn/users?username=local-student&exact=true');
+  const email = 'local-student@example.invalid';
+  const result = await admin('/elearn/users?email=' + encodeURIComponent(email) + '&exact=true');
   if (!result.ok) throw new Error('Cannot look up the local fixture.');
   if ((await result.json()).length) return;
   const created = await admin('/elearn/users', 'POST', {
-    username: 'local-student',
+    username: email,
     firstName: 'Local',
     lastName: 'Student',
-    email: 'local-student@example.invalid',
+    email,
     emailVerified: true,
     enabled: true,
     credentials: [{ type: 'password', value: password, temporary: false }],

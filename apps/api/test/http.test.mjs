@@ -115,6 +115,7 @@ await test('publishes Swagger UI and OpenAPI for implemented operations', async 
     '/api/v1/auth/callback',
     '/api/v1/auth/login',
     '/api/v1/auth/logout',
+    '/api/v1/auth/register',
     '/api/v1/lessons/{id}/playback',
     '/api/v1/me',
     '/api/v1/videos/upload-session',
@@ -171,22 +172,29 @@ await test('rejects untrusted origins, ambiguous return paths and client-supplie
     /origin policy/,
   );
   const server = await boot(t, env);
-  const login = (payload, source = origin) =>
-    server.inject({
-      method: 'POST',
-      url: '/api/v1/auth/login',
-      headers: { origin: source },
-      payload,
-    });
-  problem(await login({}, 'https://untrusted.invalid'), 403, 'FORBIDDEN');
-  problem(await login({ role: 'ADMIN' }), 400, 'INVALID_REQUEST');
-  for (const returnTo of [
-    '//untrusted.invalid',
-    '/a/..//untrusted.invalid',
-    '/%2funtrusted.invalid',
-    'https://untrusted.invalid',
-  ]) {
-    problem(await login({ returnTo }), 400, 'BAD_RETURN');
+  for (const intent of ['login', 'register']) {
+    const start = (payload, source = origin) =>
+      server.inject({
+        method: 'POST',
+        url: `/api/v1/auth/${intent}`,
+        headers: { origin: source },
+        payload,
+      });
+    problem(await start({}, 'https://untrusted.invalid'), 403, 'FORBIDDEN');
+    problem(
+      await start({ email: 'local@example.invalid', password: 'fixture' }),
+      400,
+      'INVALID_REQUEST',
+    );
+    problem(await start({ role: 'ADMIN' }), 400, 'INVALID_REQUEST');
+    for (const returnTo of [
+      '//untrusted.invalid',
+      '/a/..//untrusted.invalid',
+      '/%2funtrusted.invalid',
+      'https://untrusted.invalid',
+    ]) {
+      problem(await start({ returnTo }), 400, 'BAD_RETURN');
+    }
   }
 });
 

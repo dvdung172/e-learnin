@@ -97,6 +97,8 @@ async function configuration() {
     AUTH_ENABLED: 'true',
     AUTH_LOCAL_HTTP: 'true',
     AUTH_ISSUER: issuer,
+    MAILPIT_ORIGIN: 'http://127.0.0.1:' + http,
+    REGISTRATION_EMAIL: randomUUID() + '@example.invalid',
     AUTH_SEALING_KEY: secret(),
     WEB_UPLOAD_ORIGIN: '',
   };
@@ -116,7 +118,10 @@ async function verifySmtp(admin, ports) {
     port: linux ? ports.smtp : '1025',
     from: 'keycloak@example.invalid',
   };
-  const configured = await admin('/elearn', 'PUT', { smtpServer });
+  const configured = await admin('/elearn', 'PUT', {
+    smtpServer,
+    actionTokenGeneratedByUserLifespan: 15,
+  });
   assert.equal(configured.status, 204);
   const sent = await admin('/elearn/testSMTPConnection', 'POST', smtpServer);
   assert.equal(sent.status, 204, 'Keycloak SMTP test failed');
@@ -148,9 +153,22 @@ async function verify() {
       'tests/ci-auth-http.test.mjs',
       'apps/api/test/keycloak.integration.mjs',
       'apps/web/test/keycloak.integration.mjs',
+      'apps/web/test/registration.integration.mjs',
     ]) {
       run(process.execPath, ['--test', file], env);
     }
+    const refreshed = await provisionLocalRealm(realm);
+    const result = await refreshed(
+      '/elearn/users?email=' + encodeURIComponent(env.REGISTRATION_EMAIL) + '&exact=true',
+    );
+    assert.equal(result.status, 200);
+    const accounts = await result.json();
+    assert.equal(accounts.length, 1);
+    assert.equal(accounts[0].emailVerified, true);
+    run(process.execPath, ['--test', 'tests/registration-db.test.mjs'], {
+      ...env,
+      REGISTRATION_SUBJECT: accounts[0].id,
+    });
   } finally {
     compose('down', '--volumes');
   }
