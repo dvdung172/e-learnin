@@ -1,0 +1,45 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: clamav-signatures
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 512Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: signature-loader
+spec:
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  activeDeadlineSeconds: 480
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    seccompProfile: { type: RuntimeDefault }
+  nodeSelector:
+    elearn.io/media: 'true'
+  tolerations:
+    - { key: elearn.io/media, operator: Equal, value: 'true', effect: NoSchedule }
+  containers:
+    - name: loader
+      image: elearn/scanner:t9
+      imagePullPolicy: Never
+      command: [sh, -c, 'until test -f /data/ready; do sleep 1; done']
+      resources:
+        requests: { cpu: 50m, memory: 64Mi, ephemeral-storage: 32Mi }
+        limits: { cpu: 500m, memory: 128Mi, ephemeral-storage: 64Mi }
+      securityContext:
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+        capabilities: { drop: [ALL] }
+      volumeMounts:
+        - { name: signatures, mountPath: /data }
+  volumes:
+    - name: signatures
+      persistentVolumeClaim: { claimName: clamav-signatures }

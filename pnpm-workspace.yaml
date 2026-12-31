@@ -1,0 +1,8 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+engineStrict: true
+strictPeerDependencies: true
+storeDir: .pnpm-store
+allowBuilds:
+  '@scarf/scarf': false

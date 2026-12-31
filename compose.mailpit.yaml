@@ -1,0 +1,23 @@
+services:
+  mailpit:
+    image: elearn/mailpit:s2-01
+    pull_policy: build
+    build:
+      context: ./infra/docker
+      dockerfile: Mailpit.Dockerfile
+    user: '10001:10001'
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      MP_DISABLE_VERSION_CHECK: 'true'
+      MP_MAX_MESSAGES: '50'
+    ports:
+      - '127.0.0.1:${LOCAL_MAILPIT_HTTP_PORT:-8025}:8025'
+    networks:
+      - local
+    cpus: 0.5
+    mem_limit: 128m
