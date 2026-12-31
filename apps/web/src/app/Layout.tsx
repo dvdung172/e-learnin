@@ -2,16 +2,12 @@ import { ArrowUpRight, LogOut } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
 import { Brand } from '../features/identity/Login.tsx';
-import { labels, logout } from '../features/identity/session.ts';
+import { formatRoles, logout } from '../features/identity/session.ts';
 import type { Profile } from '../features/identity/session.ts';
 import { Button } from '../shared/ui/Button.tsx';
 import { Failure } from '../shared/ui/Feedback.tsx';
 import { useAction } from '../shared/useAction.ts';
 import { pages, permitted } from './navigation.ts';
-
-function roles(user: Profile): string {
-  return user.roles.map((role) => labels[role]).join(', ') || 'Chưa được cấp vai trò';
-}
 
 function Navigation({ user }: { user: Profile }): ReactElement {
   return (
@@ -59,7 +55,7 @@ export function Layout({ user, children }: { user: Profile; children: ReactNode 
         <Navigation user={user} />
         <div className="mt-auto hidden border-t border-border pt-5 lg:block">
           <p className="font-semibold">{user.displayName}</p>
-          <p className="my-2 text-sm text-muted-foreground">{roles(user)}</p>
+          <p className="my-2 text-sm text-muted-foreground">{formatRoles(user.roles)}</p>
           <Button
             disabled={signOut.isPending}
             onClick={() => signOut.mutate()}
@@ -88,7 +84,7 @@ export function Dashboard({ user }: { user: Profile }): ReactElement {
     <>
       <div className="relative flex min-h-56 items-center overflow-hidden rounded-3xl bg-[#e8e7ff] p-7 sm:p-10">
         <div className="sm:w-3/5">
-          <p className="mb-4 font-semibold text-primary">{roles(user)}</p>
+          <p className="mb-4 font-semibold text-primary">{formatRoles(user.roles)}</p>
           <h1>Xin chào, {user.displayName}!</h1>
         </div>
         <img alt="" src="/study.svg" className="absolute right-2 hidden w-2/5 sm:block" />
@@ -110,26 +106,6 @@ export function Dashboard({ user }: { user: Profile }): ReactElement {
             </Link>
           ))}
       </div>
-    </>
-  );
-}
-
-export function Account({ user }: { user: Profile }): ReactElement {
-  return (
-    <>
-      <h1>Hồ sơ cá nhân</h1>
-      <dl className="panel mt-8 grid gap-5">
-        {Object.entries({
-          'Họ và tên': user.displayName,
-          Email: user.email,
-          'Vai trò': roles(user),
-        }).map(([label, value]) => (
-          <div key={label}>
-            <dt className="mb-1 text-sm text-muted-foreground">{label}</dt>
-            <dd className="font-medium">{value}</dd>
-          </div>
-        ))}
-      </dl>
     </>
   );
 }

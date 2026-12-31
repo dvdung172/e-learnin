@@ -12,18 +12,23 @@ const messages: Record<number, string> = {
   412: 'Bản nháp đã thay đổi. Hãy kiểm tra lại phiên bản.',
   413: 'Tệp vượt giới hạn cho phép.',
   415: 'Định dạng tệp chưa được hỗ trợ.',
+  422: 'Dữ liệu chưa hợp lệ. Vui lòng kiểm tra lại.',
   429: 'Quá nhiều yêu cầu. Vui lòng chờ rồi thử lại.',
   503: 'Dịch vụ tạm thời không khả dụng.',
 };
 export class ApiError extends UserError {
   readonly status: number;
+  readonly code?: string | undefined;
   constructor(status: number, code?: string) {
     super(
       code === 'IDP_UNAVAILABLE'
         ? 'Dịch vụ đăng nhập chưa sẵn sàng.'
-        : (messages[status] ?? 'Yêu cầu không thành công. Vui lòng thử lại.'),
+        : code === 'INVALID_PROFILE'
+          ? 'Tên hiển thị không hợp lệ hoặc đang để trống.'
+          : (messages[status] ?? 'Yêu cầu không thành công. Vui lòng thử lại.'),
     );
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -35,6 +40,7 @@ function applyCsrf(path: string, headers: Headers): void {
 }
 
 interface Options {
+  method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
   signal?: AbortSignal;
   idempotencyKey?: string;
@@ -50,11 +56,14 @@ function optionsFor(path: string, options: Options): RequestInit {
     cache: 'no-store',
     signal: options.signal ?? null,
   };
+  const method = options.method ?? (options.body !== undefined ? 'POST' : 'GET');
+  if (method !== 'GET') {
+    init.method = method;
+    applyCsrf(path, headers);
+  }
   if (options.body !== undefined) {
-    init.method = 'POST';
     init.body = JSON.stringify(options.body);
     headers.set('Content-Type', 'application/json');
-    applyCsrf(path, headers);
   }
   if (options.idempotencyKey) headers.set('Idempotency-Key', options.idempotencyKey);
   if (options.version) headers.set('If-Match', options.version);

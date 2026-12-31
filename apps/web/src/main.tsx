@@ -9,10 +9,11 @@ import {
   useQuery,
 } from '@tanstack/react-query';
 import { createBrowserRouter, Link, Navigate, RouterProvider, useLocation } from 'react-router';
-import { Account, Dashboard, Layout } from './app/Layout.tsx';
+import { Dashboard, Layout } from './app/Layout.tsx';
 import { pages, permitted, returnDestination } from './app/navigation.ts';
 import { ForgotPassword } from './features/identity/ForgotPassword.tsx';
 import { Login } from './features/identity/Login.tsx';
+import { Profile as ProfilePage } from './features/identity/Profile.tsx';
 import { Register, RegistrationComplete } from './features/identity/Register.tsx';
 import { currentUser, registrationReturn } from './features/identity/session.ts';
 import type { Profile } from './features/identity/session.ts';
@@ -35,6 +36,12 @@ function onError(error: Error): void {
   }
 }
 
+function updateDisplayNameCache(displayName: string): void {
+  session.setQueryData<Profile | 'expired' | null>(['me'], (current) =>
+    current && current !== 'expired' ? { ...current, displayName } : current,
+  );
+}
+
 function Page({ path, user }: { path: string; user: Profile }): ReactElement {
   const page = pages.find((item) => item.path === path);
   if (!page || !permitted(page, user.roles)) {
@@ -49,7 +56,7 @@ function Page({ path, user }: { path: string; user: Profile }): ReactElement {
   }
   switch (path) {
     case '/profile':
-      return <Account user={user} />;
+      return <ProfilePage user={user} onUpdated={updateDisplayNameCache} />;
     case '/upload':
       return <Upload />;
     case '/status':

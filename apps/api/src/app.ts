@@ -17,6 +17,7 @@ import { ApiDatabase } from './database.ts';
 import { HealthController } from './health/health.controller.ts';
 import { ProblemFilter } from './http/problem.ts';
 import { ProfileController } from './identity/profile.controller.ts';
+import { ProfileService } from './identity/profile.service.ts';
 import { SessionReader } from './identity/session-reader.ts';
 import { AuthController, BackchannelController } from './identity/auth/auth.controller.ts';
 import { Backchannel } from './identity/auth/backchannel.ts';
@@ -50,6 +51,7 @@ class ApiModule {
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         ApiDatabase,
         PasswordEvents,
+        ProfileService,
         SessionReader,
         SessionGuard,
         Backchannel,
@@ -125,7 +127,7 @@ export async function createApi(
     origin: config.origins,
     credentials: true,
     exposedHeaders: ['x-correlation-id', 'retry-after'],
-    methods: ['GET', 'HEAD', 'POST', 'OPTIONS'],
+    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'OPTIONS'],
   });
   app.setGlobalPrefix('api/v1', {
     exclude: ['health/live', 'health/ready'].map((path) => ({ path, method: RequestMethod.ALL })),

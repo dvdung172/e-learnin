@@ -11,13 +11,18 @@ const profile = z.object({
 });
 export type Profile = z.infer<typeof profile>;
 export type Role = z.infer<typeof role>;
-export const labels: Record<Role, string> = {
+export const displayNameMaxLength = 120;
+const labels: Record<Role, string> = {
   STUDENT: 'Học viên',
   INSTRUCTOR: 'Giảng viên',
   REVIEWER: 'Kiểm duyệt viên',
   OPERATOR: 'Vận hành',
   ADMIN: 'Quản trị viên',
 };
+
+export function formatRoles(userRoles: readonly Role[]): string {
+  return userRoles.map((value) => labels[value]).join(', ') || 'Chưa được cấp vai trò';
+}
 
 export async function currentUser(signal: AbortSignal): Promise<Profile | null> {
   try {
@@ -26,6 +31,17 @@ export async function currentUser(signal: AbortSignal): Promise<Profile | null> 
     if (error instanceof ApiError && error.status === 401) return null;
     throw error;
   }
+}
+
+export function updateDisplayName(
+  displayName: string,
+  signal: AbortSignal,
+): Promise<{ id: string; displayName: string }> {
+  return request('/me', z.object({ id: z.uuid(), displayName: z.string().min(1) }), {
+    method: 'PATCH',
+    body: { displayName },
+    signal,
+  });
 }
 
 export const registrationReturn = '/register/complete';

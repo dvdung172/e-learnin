@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import pino from 'pino';
 import { createApi } from '../dist/app.js';
+import { csrfFor } from '../dist/identity/auth/secrets.js';
 import { accessPath } from '../dist/video/playback-access.js';
 import { readApiConfig } from '../dist/config.js';
 
@@ -89,6 +90,18 @@ await test('allows credentialed CORS only for configured origins', async (t) => 
   assert.equal(allowed.statusCode, 204);
   assert.equal(allowed.headers['access-control-allow-origin'], 'http://localhost:5173');
   assert.equal(allowed.headers['access-control-allow-credentials'], 'true');
+  const patchAllowed = await server.inject({
+    method: 'OPTIONS',
+    url: '/api/v1/me',
+    headers: {
+      'access-control-request-method': 'PATCH',
+      'access-control-request-headers': 'content-type,x-csrf-token,x-correlation-id',
+      origin: 'http://localhost:5173',
+    },
+  });
+  assert.equal(patchAllowed.statusCode, 204);
+  assert.equal(patchAllowed.headers['access-control-allow-origin'], 'http://localhost:5173');
+  assert.match(patchAllowed.headers['access-control-allow-methods'], /PATCH/);
   const denied = await server.inject({
     method: 'OPTIONS',
     url: '/api/v1/me',
@@ -135,6 +148,13 @@ await test('publishes Swagger UI and OpenAPI for implemented operations', async 
   const operation = spec.paths['/api/v1/me'].get;
   assert.deepEqual(operation.security, [{ session: [] }]);
   assert(operation.responses['401'].content['application/problem+json']);
+  const patchOperation = spec.paths['/api/v1/me'].patch;
+  assert(patchOperation);
+  assert.deepEqual(patchOperation.security, [{ session: [] }]);
+  assert(patchOperation.responses['200']);
+  assert(patchOperation.responses['401'].content['application/problem+json']);
+  assert(patchOperation.responses['403'].content['application/problem+json']);
+  assert(patchOperation.responses['422'].content['application/problem+json']);
   assert.equal(spec.components.securitySchemes.session.name, 'elearn_session');
 });
 
@@ -281,4 +301,85 @@ await test('video access separates learning, review, ownership and operations fo
   assert.equal(accessPath(reviewer, 'LEARN', false), undefined);
   assert.equal(accessPath(learner, 'LEARN', true), 'student');
   assert.equal(accessPath(learner, 'STATUS', true), 'owner');
+});
+
+await test('validates PATCH /api/v1/me origin, session, csrf, query and body strictly', async (t) => {
+  const origin = 'http://localhost:5173';
+  const server = await boot(t);
+  const token = randomBytes(32).toString('base64url');
+  const csrf = csrfFor(token);
+  const patch = (payload, headers = {}, url = '/api/v1/me') =>
+    server.inject({
+      method: 'PATCH',
+      url,
+      headers: {
+        origin,
+        cookie: 'elearn_session=' + token,
+        'x-csrf-token': csrf,
+        ...headers,
+      },
+      payload,
+    });
+
+  problem(
+    await server.inject({
+      method: 'PATCH',
+      url: '/api/v1/me',
+      headers: { cookie: 'elearn_session=' + token, 'x-csrf-token': csrf },
+      payload: { displayName: 'Valid' },
+    }),
+    403,
+    'FORBIDDEN',
+  );
+  problem(
+    await patch({ displayName: 'Valid' }, { origin: 'https://untrusted.invalid' }),
+    403,
+    'FORBIDDEN',
+  );
+  problem(
+    await server.inject({
+      method: 'PATCH',
+      url: '/api/v1/me',
+      headers: { origin },
+      payload: { displayName: 'Valid' },
+    }),
+    401,
+    'SESSION_EXPIRED',
+  );
+  problem(
+    await server.inject({
+      method: 'PATCH',
+      url: '/api/v1/me',
+      headers: { origin, cookie: 'elearn_session=' + token },
+      payload: { displayName: 'Valid' },
+    }),
+    403,
+    'FORBIDDEN',
+  );
+  problem(
+    await patch(
+      { displayName: 'Valid' },
+      { 'x-csrf-token': csrfFor(randomBytes(32).toString('base64url')) },
+    ),
+    403,
+    'FORBIDDEN',
+  );
+  problem(
+    await patch({ displayName: 'Valid' }, {}, '/api/v1/me?role=ADMIN'),
+    400,
+    'INVALID_REQUEST',
+  );
+  for (const invalid of [
+    { displayName: '' },
+    { displayName: '   ' },
+    { displayName: 'a'.repeat(121) },
+    { displayName: 'Valid', id: randomUUID() },
+    { displayName: 'Valid', email: 'other@example.invalid' },
+    { displayName: 'Valid', roles: ['ADMIN'] },
+    { displayName: 'Valid', status: 'ACTIVE' },
+  ]) {
+    const failed = await patch(invalid);
+    problem(failed, 422, 'INVALID_PROFILE');
+    assert.equal(failed.headers['cache-control'], 'no-store');
+  }
 });

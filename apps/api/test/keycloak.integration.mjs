@@ -207,3 +207,52 @@ await test('local revocation survives a transient SSO failure and retry complete
   assert(completed.sent_at);
   assert.equal(completed.tries, 2);
 });
+
+await test('profile display name persists across Keycloak logout and re-login', async (t) => {
+  const app = await createApi({ ...config, logLevel: 'silent' });
+  t.after(() => app.close());
+  await app.init();
+  const server = app.getHttpAdapter().getInstance();
+  const first = await login(server);
+  const before = (
+    await server.inject({ url: '/api/v1/me', headers: { cookie: first.cookie } })
+  ).json();
+  const updatedName = 'Updated Local Student';
+  let active = first;
+  try {
+    const patch = await server.inject({
+      method: 'PATCH',
+      url: '/api/v1/me',
+      headers: { origin, cookie: active.cookie, 'x-csrf-token': active.csrf },
+      payload: { displayName: '  ' + updatedName + '  ' },
+    });
+    assert.equal(patch.statusCode, 200);
+    assert.deepEqual(patch.json(), { id: before.id, displayName: updatedName });
+    assert.equal(
+      (
+        await server.inject({
+          method: 'POST',
+          url: '/api/v1/auth/logout',
+          headers: { origin, cookie: active.cookie, 'x-csrf-token': active.csrf },
+        })
+      ).statusCode,
+      204,
+    );
+    active = await login(server);
+    const after = await server.inject({ url: '/api/v1/me', headers: { cookie: active.cookie } });
+    assert.equal(after.statusCode, 200);
+    assert.deepEqual(after.json(), { ...before, displayName: updatedName });
+  } finally {
+    await server.inject({
+      method: 'PATCH',
+      url: '/api/v1/me',
+      headers: { origin, cookie: active.cookie, 'x-csrf-token': active.csrf },
+      payload: { displayName: before.displayName },
+    });
+    await server.inject({
+      method: 'POST',
+      url: '/api/v1/auth/logout',
+      headers: { origin, cookie: active.cookie, 'x-csrf-token': active.csrf },
+    });
+  }
+});
